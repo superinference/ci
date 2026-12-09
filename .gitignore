@@ -11,3 +11,6 @@ build/
 .superinference/
 .githooks/
 .frito-*
+__pycache__/
+*.pyc
+.ami/

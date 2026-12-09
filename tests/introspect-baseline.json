@@ -1,0 +1,3051 @@
+{
+  "introspectionEnums": {
+    "kind": "object",
+    "keys": [
+      "agentAttentionBuckets",
+      "agentColors",
+      "agentCreationMethods",
+      "agentDeclarablePermissionModes",
+      "agentIsolationModes",
+      "agentLifecycleStates",
+      "agentLiveness",
+      "agentPermissionModes",
+      "agentStatus",
+      "agentStatusTones",
+      "alwaysEmittedHookEvents",
+      "apiProviderClass",
+      "approvalBehaviors",
+      "approvalMatchModes",
+      "approvalScopes",
+      "autoModeClassifierResolutions",
+      "autoModeUnavailableReasons",
+      "auxQueryErrorReasons",
+      "auxQuerySources",
+      "backendTypes",
+      "backgroundLivePhases",
+      "bareGitRepoFiles",
+      "bashBlockedReasons",
+      "bashQuiescenceStates",
+      "bedrockAuthAffordanceKinds",
+      "bedrockRegionPrefixes",
+      "canonicalTaskStatus",
+      "clientAuthMethods",
+      "commandElementTypes",
+      "commandShells",
+      "commandSources",
+      "commandTypes",
+      "computerUseActions",
+      "configFolderScopes",
+      "configSources",
+      "consolidationScheduleReasons",
+      "consolidationStatus",
+      "coordinateModes",
+      "cronListStatus",
+      "customizationSurfaces",
+      "defaultTimeoutEnv",
+      "deliveryWarnings",
+      "disableAdaptiveThinkingEnvVars",
+      "disableThinkingEnvVars",
+      "dockerUnavailableCauses",
+      "dumpEntryTypes",
+      "editModes",
+      "envIntStatus",
+      "envSecretClass",
+      "essentialTrafficVars",
+      "exploreThoroughnessLevels",
+      "externalPermissionModes",
+      "extraBodyEnvVars",
+      "extraMetadataEnvVars",
+      "faultKinds",
+      "fileChangeReasons",
+      "fileOperationKinds",
+      "fileOperationTools",
+      "fileOperationTypes",
+      "frontmatterShells",
+      "gitCommandClass",
+      "gitCommitKinds",
+      "gitOperationNames",
+      "hangTiers",
+      "hardenedPwshFlags",
+      "headlessRenderModes",
+      "hookDecisionClassifications",
+      "hookLifecycleOutcomes",
+      "hookSourceKinds",
+      "hookVerdicts",
+      "hostPlatformOverrides",
+      "imageMediaTypes",
+      "installPlatforms",
+      "interactiveShellTypes",
+      "invocationKinds",
+      "jetBrainsIdeTypes",
+      "knownAnalyticsModelFamilies",
+      "knownBinaryExtensions",
+      "knownJsRuntimes",
+      "knownPackageManagers",
+      "lineNumberStyles",
+      "loadFailureCategorys",
+      "logLevels",
+      "lspRecommendationResponses",
+      "lspServerStates",
+      "lspTransports",
+      "managedSettingsDecisions",
+      "mcpAuthErrorKinds",
+      "mcpConfigSeveritys",
+      "mcpConnectionStates",
+      "mcpScopeOrder",
+      "memoryPathScopes",
+      "memorySourceLevels",
+      "memorySources",
+      "messageSources",
+      "messageStatus",
+      "metadataUserIdEnvVars",
+      "modelCapabilityOverrides",
+      "modelFamilyAliases",
+      "modelSpeeds",
+      "notificationPrioritys",
+      "otelHeadersHelperEnvVars",
+      "otlpProtocols",
+      "outOfWorkspacePathDispositions",
+      "packageManagers",
+      "pathExpansionHazards",
+      "pathSuggestionKinds",
+      "pathTraversalReasons",
+      "pdfErrorReasons",
+      "permissionBehaviors",
+      "permissionGrantTiers",
+      "permissionPromptToolTypes",
+      "pipelineElementTypes",
+      "platforms",
+      "pluginComponents",
+      "pluginEditableScopes",
+      "pluginGateErrorCodes",
+      "pluginIdPrefixs",
+      "pmLifecyclePhases",
+      "processHardeningStatus",
+      "processIdentityFields",
+      "processLivenessOutcomes",
+      "projectSettingsSources",
+      "promptCacheScopes",
+      "promptCacheStrategys",
+      "provenanceIntegrityOrder",
+      "provenanceIntegritys",
+      "provenanceSeveritys",
+      "providerManagedEnvPrefixes",
+      "providerResponseRequestIdHeaders",
+      "ptraceHardeningStatus",
+      "pythonPackageManagers",
+      "redirectionOperators",
+      "relativeTimeStyles",
+      "relayRejectReasons",
+      "repoRemoteClass",
+      "resourceTiers",
+      "retryErrorKinds",
+      "ripgrepModes",
+      "riskCapabilities",
+      "riskLevels",
+      "samplingOrigins",
+      "sandboxViolationKinds",
+      "saveAcknowledgements",
+      "searchOrderings",
+      "secretRefBackends",
+      "securitySeveritys",
+      "sensitiveOauthParams",
+      "sessionEndReasons",
+      "sessionFileTypes",
+      "sessionKinds",
+      "sessionOperatingModes",
+      "sessionSkipReasons",
+      "sessionStartSources",
+      "sessionStates",
+      "setupTriggers",
+      "shadowTypes",
+      "sinkNames",
+      "skillKinds",
+      "skillPermissionDecisions",
+      "skillbookFeedbacks",
+      "slashCommandLifecycleStates",
+      "slowSeveritys",
+      "smallFastModelEnvVars",
+      "snapshotActions",
+      "snapshotUpdateResolutions",
+      "speculativeConfidences",
+      "statementTypes",
+      "statusCategories",
+      "stopFailureErrorClasses",
+      "subagentActivitys",
+      "subagentLifecycleStatus",
+      "subagentStates",
+      "subprocessErrorReasons",
+      "supportedSignatureAlgorithms",
+      "systemCaNodeOptions",
+      "systemMessageLevels",
+      "systemPromptModes",
+      "taskAttentionStates",
+      "taskKillReasons",
+      "taskKinds",
+      "teamRoles",
+      "telemetryDiagLevels",
+      "tlsminVersions",
+      "toolCallDisplayStates",
+      "toolCategorys",
+      "toolGroupKinds",
+      "toolPatternClasses",
+      "toolResultStates",
+      "transcriptOrderings",
+      "treeColorRoles",
+      "updateConfigReasons",
+      "usageServiceTiers",
+      "userConfigOptionTypes",
+      "workflowSizes",
+      "wslVersions"
+    ]
+  },
+  "version": {
+    "kind": "scalar"
+  },
+  "providers": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "alibaba",
+      "amazon-bedrock",
+      "anthropic",
+      "anthropic-vertex",
+      "azure-foundry",
+      "azure-openai",
+      "cerebras",
+      "cohere",
+      "deepinfra",
+      "deepseek",
+      "fireworks",
+      "google",
+      "google-vertex",
+      "groq",
+      "huggingface",
+      "luma",
+      "mistral",
+      "nvidia",
+      "openai",
+      "openrouter",
+      "perplexity",
+      "togetherai",
+      "xai"
+    ]
+  },
+  "commands": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "account",
+      "accounts",
+      "add-dir",
+      "admission",
+      "agents",
+      "allowed-tools",
+      "analytics",
+      "architect",
+      "attach",
+      "attention-log",
+      "auth-status",
+      "auto-memory",
+      "background",
+      "bashes",
+      "branch",
+      "brief",
+      "btw",
+      "buddy",
+      "bug",
+      "checkpoint",
+      "clear",
+      "cli-tools",
+      "color",
+      "commit",
+      "commit-push-pr",
+      "compact",
+      "config",
+      "context",
+      "continue",
+      "copy",
+      "cost",
+      "debug",
+      "diff",
+      "diff-review",
+      "doctor",
+      "drain",
+      "dream",
+      "drop",
+      "editor",
+      "effort",
+      "env",
+      "environment",
+      "exit",
+      "export",
+      "fast",
+      "feedback",
+      "files",
+      "findfile",
+      "fleet",
+      "flows",
+      "foreground",
+      "fork",
+      "frito",
+      "goal",
+      "heapdump",
+      "help",
+      "hooks",
+      "ide",
+      "inbox",
+      "index",
+      "init",
+      "init-verifiers",
+      "insights",
+      "keybindings",
+      "language",
+      "login",
+      "logout",
+      "loop",
+      "lorem-ipsum",
+      "magic-docs",
+      "mailbox",
+      "maintain-docs",
+      "marketplace",
+      "mcp",
+      "memory",
+      "mode",
+      "model",
+      "new",
+      "notify",
+      "output-gate",
+      "output-style",
+      "peers",
+      "permissions",
+      "plan",
+      "plugin",
+      "plugins",
+      "pr",
+      "pr-comments",
+      "privacy",
+      "profile",
+      "provider",
+      "providers",
+      "provision",
+      "ps",
+      "queue",
+      "quit",
+      "recap",
+      "recover",
+      "release-notes",
+      "reload-plugins",
+      "remember",
+      "remove-dir",
+      "rename",
+      "reset",
+      "resume",
+      "review",
+      "rewind",
+      "safe-mode",
+      "sandbox",
+      "search",
+      "security-review",
+      "serve",
+      "session",
+      "session-env",
+      "sessions",
+      "setting-sources",
+      "settings",
+      "sh",
+      "shell",
+      "signout",
+      "skill",
+      "skillbook",
+      "skillify",
+      "skills",
+      "stats",
+      "status",
+      "statusline",
+      "suggest",
+      "summary",
+      "superinference",
+      "swarm-permissions",
+      "symbols",
+      "syntax",
+      "tag",
+      "tasks",
+      "terminal-setup",
+      "theme",
+      "thinking",
+      "todo",
+      "todos",
+      "undo",
+      "update",
+      "usage",
+      "version",
+      "vim",
+      "worktrees",
+      "year",
+      "yolo"
+    ]
+  },
+  "tools": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "AskUserQuestion",
+      "EndConversation",
+      "advisor",
+      "agentic_fetch",
+      "bash",
+      "brief",
+      "config",
+      "cron_create",
+      "cron_delete",
+      "cron_get",
+      "cron_list",
+      "cron_run",
+      "diagnostics",
+      "enter_worktree",
+      "exit_worktree",
+      "file_edit",
+      "file_read",
+      "find_references",
+      "forget_memory",
+      "git_commit",
+      "glob",
+      "grep",
+      "list_dir",
+      "lsp",
+      "notebook_edit",
+      "plan_mode",
+      "read_memory",
+      "schedule_wakeup",
+      "scout",
+      "search_symbols",
+      "send_message",
+      "skill",
+      "sleep",
+      "structured_output",
+      "surface_attachment",
+      "task",
+      "task_complete",
+      "task_kill",
+      "task_list",
+      "task_output",
+      "task_tracker",
+      "team_create",
+      "team_delete",
+      "todo_read",
+      "todo_write",
+      "tool_search",
+      "web_fetch",
+      "web_search",
+      "workflow",
+      "write_memory"
+    ]
+  },
+  "composerPrefixes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "!",
+      "#",
+      "&",
+      "/",
+      "@"
+    ]
+  },
+  "flags": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "add-dir",
+      "agent-id",
+      "agents",
+      "all-projects",
+      "allow",
+      "allowed-tools",
+      "api-key",
+      "append-system-prompt",
+      "append-system-prompt-file",
+      "architect-model",
+      "auth-token",
+      "background",
+      "bare",
+      "base-tools",
+      "base-url",
+      "bg",
+      "channels",
+      "completions",
+      "config",
+      "connect",
+      "context-file",
+      "coordinator",
+      "cowork",
+      "cwd",
+      "dangerously-load-development-channels",
+      "debug",
+      "debug-file",
+      "debug-filter",
+      "deep-link-last-fetch",
+      "deep-link-launch-terminal",
+      "deep-link-origin",
+      "deep-link-repo",
+      "deny",
+      "dequeue-strategy",
+      "disable-slash-commands",
+      "disallowed-tools",
+      "dry-run",
+      "dump-system-prompt",
+      "effort",
+      "env",
+      "extra-body",
+      "fallback-model",
+      "fork-session",
+      "handle-uri",
+      "help",
+      "image",
+      "include-partial-messages",
+      "input-format",
+      "install-completions",
+      "introspect",
+      "max-cost",
+      "max-steps",
+      "max-turns",
+      "mcp-config",
+      "model",
+      "name",
+      "no-index",
+      "no-session-persistence",
+      "output",
+      "output-format",
+      "output-schema",
+      "output-style",
+      "permission-mode",
+      "permission-prompt-tool",
+      "plan-mode",
+      "plugin-dir",
+      "prefill",
+      "prompt",
+      "provider",
+      "quiet",
+      "resume",
+      "resume-session-at",
+      "rewind-files",
+      "run-command",
+      "scrollback-lines",
+      "server-url",
+      "session-id",
+      "setting-sources",
+      "settings",
+      "settings-schema",
+      "skill",
+      "ssh",
+      "ssh-identity",
+      "ssh-port",
+      "ssh-user",
+      "stdin",
+      "strict-mcp-config",
+      "system-prompt",
+      "system-prompt-file",
+      "team-name",
+      "teammate-mode",
+      "thinking",
+      "tmux",
+      "token-budget",
+      "tools",
+      "verbose",
+      "version",
+      "worktree",
+      "yolo"
+    ]
+  },
+  "shortFlagAliases": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "-V",
+      "-d",
+      "-e",
+      "-h",
+      "-n",
+      "-p",
+      "-r",
+      "-v",
+      "-w"
+    ]
+  },
+  "permissionModes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "acceptEdits",
+      "ask",
+      "auto",
+      "auto-allow",
+      "bypassPermissions",
+      "deny-all",
+      "plan"
+    ]
+  },
+  "permissionUpdateDestinations": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "cliArg",
+      "localSettings",
+      "projectSettings",
+      "session",
+      "userSettings"
+    ]
+  },
+  "permissionRuleSources": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "cliArg",
+      "command",
+      "flagSettings",
+      "localSettings",
+      "policySettings",
+      "projectSettings",
+      "session",
+      "userSettings"
+    ]
+  },
+  "autoModeCircuit": {
+    "kind": "object",
+    "keys": [
+      "tripped"
+    ]
+  },
+  "sessionOwnership": {
+    "kind": "object",
+    "keys": [
+      "failsClosedOnIndeterminate",
+      "monotonicFence",
+      "pidReuseSafeProbe",
+      "probeOutcomes",
+      "startTimeToleranceMs"
+    ]
+  },
+  "pluginAutoupdate": {
+    "kind": "object",
+    "keys": [
+      "enabled",
+      "knobs",
+      "skipped"
+    ]
+  },
+  "pluginSecurity": {
+    "kind": "object",
+    "keys": [
+      "capabilities",
+      "denyByDefault",
+      "executionTiers",
+      "hookChain",
+      "hostMethodGate",
+      "supplyChain"
+    ]
+  },
+  "backgroundHousekeeping": {
+    "kind": "object",
+    "keys": [
+      "activityWindowMs",
+      "deferMs",
+      "deferredTasks"
+    ]
+  },
+  "resumeRecovery": {
+    "kind": "object",
+    "keys": [
+      "autonomousRunMarker",
+      "operationLedger",
+      "resumableRuns",
+      "stateRecovery"
+    ]
+  },
+  "deepLinkRegistration": {
+    "kind": "object",
+    "keys": [
+      "desktopFileName",
+      "enabled",
+      "handleUriFlag",
+      "macosAppName",
+      "macosBundleId",
+      "registrationEnv",
+      "scheme",
+      "windowsRegistryKey"
+    ]
+  },
+  "hangWatchdog": {
+    "kind": "object",
+    "keys": [
+      "checkIntervalMs",
+      "enabled",
+      "envKnobs",
+      "schema",
+      "stallMs",
+      "timeoutMs",
+      "traceKinds",
+      "traceSubdir"
+    ]
+  },
+  "autonomyConsent": {
+    "kind": "object",
+    "keys": [
+      "acknowledgedAll",
+      "acknowledgedModes",
+      "docsUrl",
+      "modes",
+      "pendingModes",
+      "statePath"
+    ]
+  },
+  "spendThresholdAck": {
+    "kind": "object",
+    "keys": [
+      "acknowledged",
+      "defaultThresholdUsd",
+      "envVar",
+      "statePath"
+    ]
+  },
+  "processHardening": {
+    "kind": "object",
+    "keys": [
+      "coredumpFilterPath",
+      "disableEnv",
+      "disabled",
+      "method",
+      "note",
+      "platform",
+      "ptrace",
+      "supported"
+    ]
+  },
+  "subprocessEnvIsolation": {
+    "kind": "object",
+    "keys": [
+      "caBundleFanoutVars",
+      "note",
+      "proxyFanoutVars",
+      "safeVarPatterns",
+      "scrubsInputPrefixDuplicates",
+      "sessionEnvOverridesApplied",
+      "strippedExact",
+      "strippedSuffixPatterns"
+    ]
+  },
+  "bashHeadlessRender": {
+    "kind": "object",
+    "keys": [
+      "blockedReasons",
+      "collapses",
+      "defaultMode",
+      "envVar",
+      "heuristicSignals",
+      "modes",
+      "quiescenceStates",
+      "quietThresholdMs",
+      "sideBandMetadata",
+      "supported"
+    ]
+  },
+  "sessionEnvironment": {
+    "kind": "object",
+    "keys": [
+      "cacheStates",
+      "envFileConfigured",
+      "envFileVars",
+      "fragmentNamePattern",
+      "hookEvents",
+      "note",
+      "sessionEnvBaseDir",
+      "supported"
+    ]
+  },
+  "connectionLiveness": {
+    "kind": "object",
+    "keys": [
+      "deathCauses",
+      "eventKinds",
+      "livenessTimeoutMs",
+      "pingIntervalMs",
+      "resumeProbeDeadlineMs",
+      "resumeProbeRecentActivityMs",
+      "transports"
+    ]
+  },
+  "backgroundWorkflows": {
+    "kind": "object",
+    "keys": [
+      "behavior",
+      "defaultDetached",
+      "flowsActions",
+      "gate",
+      "monitorCommand",
+      "sizeConfigKey",
+      "sizes",
+      "taskKind",
+      "tool"
+    ]
+  },
+  "sessionGrantScopes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "config-folder",
+      "global-config-folder"
+    ]
+  },
+  "safetyCheckKinds": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "agentConfig",
+      "argLeak",
+      "buildConfig",
+      "codeExec",
+      "credential",
+      "destructive",
+      "suspiciousPath",
+      "systemDir",
+      "toctou"
+    ]
+  },
+  "thinkingLevels": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "high",
+      "low",
+      "max",
+      "medium",
+      "off"
+    ]
+  },
+  "reviewEffortLevels": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "high",
+      "low",
+      "max",
+      "medium",
+      "xhigh"
+    ]
+  },
+  "catalogApiSurfaces": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "chat_completions",
+      "generate_content",
+      "messages",
+      "responses",
+      "unknown"
+    ]
+  },
+  "catalogSdkKinds": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "custom",
+      "gateway",
+      "native",
+      "openai_compatible"
+    ]
+  },
+  "teammateExecution": {
+    "kind": "object",
+    "keys": [
+      "backends",
+      "inProcessFallbackActive",
+      "modes",
+      "resolved",
+      "swarmView",
+      "tmuxBackend",
+      "tmuxRouting"
+    ]
+  },
+  "parityConfigKnobs": {
+    "kind": "object",
+    "keys": [
+      "briefCommandVisibility",
+      "channelPermissionRelay",
+      "classifierApprovals",
+      "computerUse",
+      "devDiagnostics",
+      "mcpReferenceReconciliation",
+      "orchestration",
+      "paneBackendDetection",
+      "planModeModel",
+      "policyRefresh",
+      "replToolVisibility",
+      "shellToolVisibility",
+      "voiceMode"
+    ]
+  },
+  "toolResultProvenance": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "allowed-by-auto-mode",
+      "auto-approved-matched-rule"
+    ]
+  },
+  "launchConfigKnobs": {
+    "kind": "object",
+    "keys": [
+      "autoModeDuringPlan",
+      "idleReturn",
+      "planAgents",
+      "promptSuggestion"
+    ]
+  },
+  "parityFeatureKnobs": {
+    "kind": "object",
+    "keys": [
+      "awaySummary",
+      "brief",
+      "chromeIntegration",
+      "composerPlaceholder",
+      "computerUseMcpServer",
+      "disableAttachments",
+      "ideAutoConnect",
+      "immediateInferenceCommand",
+      "mcpInstrDelta",
+      "messagingSocket",
+      "replBatchMode",
+      "sandboxViolationLimit",
+      "tasksMode",
+      "thinkingType",
+      "unattendedRetry",
+      "virtualScroll"
+    ]
+  },
+  "modelAliases": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "best",
+      "haiku",
+      "opus",
+      "opus[1m]",
+      "opusplan",
+      "sonnet",
+      "sonnet[1m]"
+    ]
+  },
+  "modelShortKeys": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "haiku45",
+      "opus45",
+      "opus46",
+      "opus48",
+      "opus5",
+      "sonnet45",
+      "sonnet46"
+    ]
+  },
+  "modelProviderStrings": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "haiku45",
+      "opus45",
+      "opus46",
+      "opus48",
+      "opus5",
+      "sonnet45",
+      "sonnet46"
+    ]
+  },
+  "modelOverrides": {
+    "kind": "object",
+    "keys": [
+      "capabilityPreserving",
+      "description",
+      "scopes",
+      "settingsKey",
+      "valueShape"
+    ]
+  },
+  "modelEnvToggles": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "CLAUDE_CODE_DISABLE_LEGACY_MODEL_REMAP",
+      "CLAUDE_CODE_USE_BEDROCK",
+      "CLAUDE_CODE_USE_FOUNDRY",
+      "SUPERINFERENCE_USE_BEDROCK",
+      "SUPERINFERENCE_USE_FOUNDRY"
+    ]
+  },
+  "bedrockAuth": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "AMI_BEDROCK_INFERENCE_PROFILES",
+      "AMI_BEDROCK_REGION",
+      "ANTHROPIC_BEDROCK_BASE_URL",
+      "AWS_ACCESS_KEY_ID",
+      "AWS_BEARER_TOKEN_BEDROCK",
+      "AWS_REGION"
+    ]
+  },
+  "skills": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "adversarial-review",
+      "adversarial-verifier",
+      "browser-automation",
+      "code-graph",
+      "code-review",
+      "coding-discipline",
+      "debug",
+      "design-exploration-workflow",
+      "explain",
+      "feature-completeness-assessment",
+      "init-verifiers",
+      "keybindings-help",
+      "maintain-docs",
+      "migration-workflow",
+      "pentest",
+      "performance-audit",
+      "planning",
+      "refactor",
+      "remember",
+      "research",
+      "research-synthesis-workflow",
+      "review-changes-workflow",
+      "security-review",
+      "simplify",
+      "skillify",
+      "sre",
+      "stuck",
+      "swebench",
+      "task-orchestration",
+      "test-gen",
+      "understand-codebase-workflow",
+      "update-config",
+      "verify"
+    ]
+  },
+  "pluginCommands": {
+    "kind": "list",
+    "itemGate": true,
+    "items": []
+  },
+  "bundledSkillsLibrary": {
+    "kind": "object",
+    "keys": [
+      "contentHash",
+      "description",
+      "found",
+      "skillCount"
+    ]
+  },
+  "subscriptionLogin": {
+    "kind": "object",
+    "keys": [
+      "builtinProviders",
+      "commands",
+      "experimental",
+      "inspectorTabs",
+      "interchange",
+      "login",
+      "modelRef",
+      "plugins",
+      "quotaParsers",
+      "routes",
+      "settableKeys",
+      "settingsFile",
+      "transports"
+    ]
+  },
+  "skillStubDisclosure": {
+    "kind": "object",
+    "keys": [
+      "enabled",
+      "envKnob"
+    ]
+  },
+  "capabilityCoverage": {
+    "kind": "object",
+    "keys": [
+      "agents",
+      "rollup",
+      "stances"
+    ]
+  },
+  "pluginResolution": {
+    "kind": "object",
+    "keys": [
+      "byScope",
+      "disabledCount",
+      "enabledCount",
+      "installedCount",
+      "scopeOverrides"
+    ]
+  },
+  "anthropicBetas": {
+    "kind": "object",
+    "keys": [
+      "catalog",
+      "operatorBetas"
+    ]
+  },
+  "recentApiRequests": {
+    "kind": "object",
+    "keys": [
+      "captured",
+      "max"
+    ]
+  },
+  "outputFormats": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "json",
+      "jsonl",
+      "streamlined",
+      "text"
+    ]
+  },
+  "inputFormats": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "stream-json",
+      "text"
+    ]
+  },
+  "modes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "agent",
+      "ask",
+      "edit"
+    ]
+  },
+  "composerModes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "bash",
+      "memory"
+    ]
+  },
+  "themes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "auto",
+      "dark",
+      "dark-ansi",
+      "dark-daltonized",
+      "default",
+      "light",
+      "light-ansi",
+      "light-daltonized"
+    ]
+  },
+  "engineEvents": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "agent_turn_stop",
+      "analytics_summary",
+      "background_task_complete",
+      "checkpoint_created",
+      "classifier_checking",
+      "done",
+      "error",
+      "error_classified",
+      "external_import_blocked",
+      "hook_response",
+      "max_turns_reached",
+      "mcp_connection_changed",
+      "mcp_polling_update",
+      "mcp_resource_update",
+      "memory_warning",
+      "peer_message",
+      "plan_mode_changed",
+      "provider_changed",
+      "retry_attempt",
+      "session_init",
+      "session_title",
+      "skill_activated",
+      "skill_improvement",
+      "subagent_progress",
+      "subagent_result",
+      "subagent_start",
+      "suggest_file_save",
+      "superinference_state",
+      "task_updated",
+      "text_delta",
+      "thinking_delta",
+      "todo_update",
+      "tool_call_generating",
+      "tool_use_progress",
+      "tool_use_result",
+      "tool_use_start",
+      "turn_complete",
+      "usage_update",
+      "user_question"
+    ]
+  },
+  "extendedEngineEvents": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "compaction",
+      "compaction_start",
+      "hook_status",
+      "hook_warning",
+      "permission_checking",
+      "rate_limit_warning",
+      "slow_operation_warning"
+    ]
+  },
+  "agentSupervision": {
+    "kind": "object",
+    "keys": [
+      "circuitBreakFailures",
+      "dispatchSettlements",
+      "event",
+      "startGraceMs",
+      "turnStopReasons"
+    ]
+  },
+  "compactionSummaryStreamModes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "requesting",
+      "responding"
+    ]
+  },
+  "runResultSummaryFields": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "durationApiMs",
+      "durationMs",
+      "exitReason",
+      "inputTokens",
+      "outputTokens",
+      "permissionDenialDetails",
+      "permissionDenials",
+      "stopReason",
+      "totalCostUsd",
+      "totalTokens",
+      "totalTurns",
+      "turnErrors"
+    ]
+  },
+  "exitReasons": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "abort",
+      "budget_exceeded",
+      "completed",
+      "consecutive_errors",
+      "context_too_small",
+      "error",
+      "escalation_terminate",
+      "hook_denied",
+      "keepalive_exhausted",
+      "max_steps",
+      "max_turns",
+      "no_edit_stall",
+      "session_timeout",
+      "superinference_stop",
+      "usage_limit_watchdog"
+    ]
+  },
+  "streamChunkTypes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "content_delta",
+      "done",
+      "error",
+      "thinking_delta",
+      "tool_call_delta"
+    ]
+  },
+  "sessionStates": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "idle",
+      "requires_action",
+      "running"
+    ]
+  },
+  "sessionKinds": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "bg",
+      "daemon",
+      "daemon-worker",
+      "interactive"
+    ]
+  },
+  "saveHookAdditionalContextEnv": {
+    "kind": "scalar"
+  },
+  "bashClassifications": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "destructive",
+      "safe",
+      "unsafe"
+    ]
+  },
+  "notificationChannels": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "auto",
+      "ghostty",
+      "iterm2",
+      "iterm2_with_bell",
+      "kitty",
+      "notifications_disabled",
+      "terminal_bell"
+    ]
+  },
+  "blockingNotifyReasons": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "permission_prompt",
+      "user_question"
+    ]
+  },
+  "idleNotifyReasons": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "idle_prompt"
+    ]
+  },
+  "messageIdleNotifThresholdMs": {
+    "kind": "scalar"
+  },
+  "messageIdleNotifThresholdEnv": {
+    "kind": "scalar"
+  },
+  "preventSleep": {
+    "kind": "object",
+    "keys": [
+      "active",
+      "enabled",
+      "lastEvent",
+      "mode",
+      "platform",
+      "refCount",
+      "restartIntervalMs",
+      "timeoutSeconds"
+    ]
+  },
+  "preventSleepModes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "display",
+      "idle",
+      "system"
+    ]
+  },
+  "preventSleepLifecycleKinds": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "restarting",
+      "spawn-error",
+      "started",
+      "stopped"
+    ]
+  },
+  "preventSleepEnv": {
+    "kind": "object",
+    "keys": [
+      "disable",
+      "mode",
+      "restartIntervalMs",
+      "timeoutSeconds"
+    ]
+  },
+  "errorCategories": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "abort",
+      "auth_error",
+      "content_filter",
+      "context_overflow",
+      "gateway_rejection",
+      "model_unavailable",
+      "network_error",
+      "output_too_large",
+      "plan_limit",
+      "rate_limited",
+      "repetition",
+      "server_error",
+      "ssl_error",
+      "tool_pairing",
+      "unknown"
+    ]
+  },
+  "hookEvents": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "configChange",
+      "cwdChanged",
+      "elicitation",
+      "elicitationResult",
+      "error",
+      "fileChanged",
+      "instructionsLoaded",
+      "notification",
+      "permissionDenied",
+      "permissionRequest",
+      "postCompact",
+      "postSampling",
+      "postToolUse",
+      "postToolUseFailure",
+      "preCompact",
+      "preSampling",
+      "preToolUse",
+      "sessionEnd",
+      "sessionStart",
+      "setup",
+      "stop",
+      "stopFailure",
+      "subagentStart",
+      "subagentStop",
+      "taskCompleted",
+      "taskCreated",
+      "teammateIdle",
+      "userPromptSubmit",
+      "worktreeCreate",
+      "worktreeRemove"
+    ]
+  },
+  "hookConfigTypes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "agent",
+      "command",
+      "http",
+      "prompt"
+    ]
+  },
+  "elicitationActions": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "accept",
+      "cancel",
+      "decline"
+    ]
+  },
+  "hookTiers": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "append",
+      "builtin",
+      "core",
+      "prepend",
+      "user"
+    ]
+  },
+  "protectedHookEvents": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "prompt.attachment",
+      "prompt.compose",
+      "prompt.context",
+      "prompt.section",
+      "session.compact",
+      "settings.read"
+    ]
+  },
+  "passthroughHookEvents": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "command.register",
+      "command.run",
+      "prompt.submit",
+      "tool.call",
+      "turn.end",
+      "turn.start"
+    ]
+  },
+  "mcpTransports": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "http",
+      "inprocess",
+      "sse",
+      "stdio",
+      "ws",
+      "wss"
+    ]
+  },
+  "promptIntents": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "explain",
+      "generate",
+      "git_ops",
+      "other",
+      "refactor",
+      "research",
+      "review",
+      "troubleshoot"
+    ]
+  },
+  "promptScopes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "codebase",
+      "current_file",
+      "few_files",
+      "selection"
+    ]
+  },
+  "promptTiers": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "conversational",
+      "full",
+      "standard"
+    ]
+  },
+  "outputStyles": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "concise",
+      "default",
+      "explanatory",
+      "learning"
+    ]
+  },
+  "securityPatterns": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "aes_ecb_mode",
+      "child_process_exec",
+      "dangerously_set_html",
+      "deprecated_crypto",
+      "document_write",
+      "eval_injection",
+      "go_exec_shell",
+      "hardcoded_credential",
+      "hardcoded_secret",
+      "innerHTML_xss",
+      "insecure_http_url",
+      "insecure_random_js",
+      "insecure_random_py",
+      "insertAdjacentHTML_xss",
+      "javascript_uri_xss",
+      "new_function_injection",
+      "os_system_injection",
+      "outerHTML_xss",
+      "path_traversal",
+      "pickle_load",
+      "python_exec_injection",
+      "sql_injection",
+      "subprocess_shell",
+      "tls_verify_disabled",
+      "torch_unsafe_load",
+      "unsafe_yaml_load",
+      "vm_code_execution",
+      "weak_hash",
+      "xml_unsafe_parse"
+    ]
+  },
+  "memoryTypes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "feedback",
+      "project",
+      "reference",
+      "user"
+    ]
+  },
+  "agentMemoryScopes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "local",
+      "project",
+      "user"
+    ]
+  },
+  "managedMemoryPathKinds": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "agent-memory",
+      "auto-memory",
+      "session-transcript",
+      "team-memory"
+    ]
+  },
+  "reservedToolPrefixes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "agent_",
+      "bash",
+      "file_edit",
+      "file_read",
+      "file_write",
+      "glob",
+      "grep",
+      "list_dir",
+      "notebook_edit",
+      "task_",
+      "web_fetch",
+      "web_search"
+    ]
+  },
+  "toolRegistryEnv": {
+    "kind": "object",
+    "keys": [
+      "denyTools",
+      "reservedPrefixes",
+      "trustedSources"
+    ]
+  },
+  "codeLoadingVariables": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "BASH_ENV",
+      "CLASSPATH",
+      "DYLD_FRAMEWORK_PATH",
+      "DYLD_INSERT_LIBRARIES",
+      "DYLD_LIBRARY_PATH",
+      "ENV",
+      "GOFLAGS",
+      "LD_AUDIT",
+      "LD_LIBRARY_PATH",
+      "LD_PRELOAD",
+      "NODE_OPTIONS",
+      "NODE_PATH",
+      "PATH",
+      "PERL5LIB",
+      "PERLLIB",
+      "PROMPT_COMMAND",
+      "PYTHONPATH",
+      "RUBYLIB",
+      "RUSTFLAGS",
+      "ZDOTDIR"
+    ]
+  },
+  "codeLoadingPrefixes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "DYLD_",
+      "LD_"
+    ]
+  },
+  "policySourceVariables": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "SUPERINFERENCE_CONFIG_DIR",
+      "SUPERINFERENCE_MANAGED_SETTINGS_PATH"
+    ]
+  },
+  "managedOnlyKeys": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "allowManagedHooksOnly",
+      "allowManagedMcpServersOnly",
+      "allowManagedModsOnly",
+      "allowManagedPermissionRulesOnly",
+      "allowManagedSandboxDomainsOnly",
+      "allowModsToOverrideDenyRules",
+      "allowedChannelPlugins",
+      "allowedMcpServers",
+      "appendPlugins",
+      "channelsEnabled",
+      "disableAllHooks",
+      "disableBypassPermissionsMode",
+      "enabledPlugins",
+      "managedMcpServers",
+      "prependPlugins",
+      "processWrapper",
+      "strictKnownMarketplaces",
+      "strictPluginOnlyCustomization"
+    ]
+  },
+  "tierLockedKeys": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "maxBudgetUsd",
+      "maxSessionMs",
+      "maxTurns",
+      "permissionMode"
+    ]
+  },
+  "managedModelAllowlist": {
+    "kind": "list",
+    "itemGate": true,
+    "items": []
+  },
+  "dangerousShellSettings": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "apiKeyHelper",
+      "awsAuthRefresh",
+      "awsCredentialExport",
+      "gcpAuthRefresh",
+      "otelHeadersHelper",
+      "statusLine"
+    ]
+  },
+  "sensitiveEnvVars": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "ACCESS_TOKEN",
+      "API_KEY",
+      "AUTH_TOKEN",
+      "CREDENTIAL",
+      "PASSPHRASE",
+      "PASSWORD",
+      "PRIVATE_KEY",
+      "SECRET_KEY"
+    ]
+  },
+  "scratchpad": {
+    "kind": "object",
+    "keys": [
+      "dir",
+      "enabled",
+      "envVar"
+    ]
+  },
+  "safeEnvVars": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "AMI_EXPLORE_MODEL",
+      "BASH_DEFAULT_TIMEOUT_MS",
+      "BASH_MAX_OUTPUT_LENGTH",
+      "BASH_MAX_TIMEOUT_MS",
+      "DISABLE_AUTOUPDATER",
+      "DISABLE_COST_WARNINGS",
+      "DISABLE_ERROR_REPORTING",
+      "ENABLE_TOOL_SEARCH",
+      "MAX_MCP_OUTPUT_TOKENS",
+      "MAX_THINKING_TOKENS",
+      "MCP_HTTP_KEEPALIVE_INTERVAL_MS",
+      "MCP_TIMEOUT",
+      "MCP_TOOL_HEARTBEAT_INTERVAL_MS",
+      "MCP_TOOL_TIMEOUT",
+      "SUPERINFERENCE_DEFAULT_HAIKU_MODEL",
+      "SUPERINFERENCE_DEFAULT_OPUS_MODEL",
+      "SUPERINFERENCE_DEFAULT_SONNET_MODEL",
+      "SUPERINFERENCE_MAX_OUTPUT_TOKENS",
+      "SUPERINFERENCE_MODEL",
+      "SUPERINFERENCE_SUBAGENT_MODEL",
+      "TASK_MAX_OUTPUT_LENGTH",
+      "USE_BUILTIN_RIPGREP"
+    ]
+  },
+  "providerManagedEnvVars": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "AI_API_KEY",
+      "AI_BASE_URL",
+      "ANTHROPIC_VERTEX_PROJECT_ID",
+      "AWS_ACCESS_KEY_ID",
+      "AWS_DEFAULT_REGION",
+      "AWS_PROFILE",
+      "AWS_REGION",
+      "AWS_SECRET_ACCESS_KEY",
+      "AWS_SESSION_TOKEN",
+      "GOOGLE_APPLICATION_CREDENTIALS",
+      "HF_TOKEN",
+      "PROVIDER_BASE_URL",
+      "SUPERINFERENCE_PROVIDER_MANAGED_BY_HOST"
+    ]
+  },
+  "networkTrustVars": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "ALL_PROXY",
+      "HTTPS_PROXY",
+      "HTTP_PROXY",
+      "NODE_EXTRA_CA_CERTS",
+      "NODE_TLS_REJECT_UNAUTHORIZED",
+      "NO_PROXY"
+    ]
+  },
+  "envRejectReasons": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "network-trust",
+      "pinned",
+      "provider-managed",
+      "unsafe-untrusted"
+    ]
+  },
+  "envTrustTiers": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "project",
+      "trusted"
+    ]
+  },
+  "admissionActions": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "activate",
+      "connect",
+      "load",
+      "register"
+    ]
+  },
+  "admissionOutcomes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "allowed",
+      "denied",
+      "error"
+    ]
+  },
+  "admissionSubjects": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "hook",
+      "mcp_server",
+      "plugin",
+      "skill",
+      "tool"
+    ]
+  },
+  "autonomySafetyBreakers": {
+    "kind": "object",
+    "keys": [
+      "processGrowthBreaker",
+      "respawnThrottle"
+    ]
+  },
+  "pinCategories": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "code_loading",
+      "dynamic_policy",
+      "policy",
+      "telemetry"
+    ]
+  },
+  "selectionStrategies": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "fill_first",
+      "least_used",
+      "round_robin"
+    ]
+  },
+  "provenanceTiers": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "builtin",
+      "managed",
+      "unknown",
+      "user"
+    ]
+  },
+  "mcpClientStates": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "connecting",
+      "disconnected",
+      "error",
+      "needs-auth",
+      "ready"
+    ]
+  },
+  "mcpTerminalErrorCodes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "ECONNREFUSED",
+      "ECONNRESET",
+      "EHOSTUNREACH",
+      "EPIPE",
+      "ESRCH",
+      "ETIMEDOUT",
+      "SPAWN_ERROR",
+      "UNKNOWN"
+    ]
+  },
+  "mcpServerStates": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "connecting",
+      "disabled",
+      "error",
+      "needs-auth",
+      "pending",
+      "ready",
+      "stopped"
+    ]
+  },
+  "mcpServeMethods": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "initialize",
+      "tools/call",
+      "tools/list"
+    ]
+  },
+  "mcpServeServerInfo": {
+    "kind": "object",
+    "keys": [
+      "name",
+      "version"
+    ]
+  },
+  "mcpServeMaxTrackedFiles": {
+    "kind": "scalar"
+  },
+  "logTiers": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "append",
+      "builtin",
+      "core",
+      "engine",
+      "prepend",
+      "user"
+    ]
+  },
+  "settingsTiers": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "cli",
+      "env",
+      "flag",
+      "global",
+      "local",
+      "managed",
+      "plugin",
+      "project"
+    ]
+  },
+  "settingsTierLabels": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "cli",
+      "env",
+      "flag",
+      "global",
+      "local",
+      "managed",
+      "plugin",
+      "project"
+    ]
+  },
+  "settingsLayerOrder": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "cli",
+      "env",
+      "flag",
+      "global",
+      "local",
+      "managed",
+      "plugin",
+      "project"
+    ]
+  },
+  "settingsFilePaths": {
+    "kind": "object",
+    "keys": [
+      "local",
+      "managed",
+      "project",
+      "user"
+    ]
+  },
+  "activeConfigSources": {
+    "kind": "list",
+    "itemGate": false
+  },
+  "settingsSchema": {
+    "kind": "object",
+    "keys": [
+      "$schema",
+      "additionalProperties",
+      "properties",
+      "title",
+      "type"
+    ]
+  },
+  "configSchema": {
+    "kind": "object",
+    "keys": [
+      "$id",
+      "$schema",
+      "additionalProperties",
+      "properties",
+      "title",
+      "type"
+    ]
+  },
+  "configSchemaUrl": {
+    "kind": "scalar"
+  },
+  "fileEncodings": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "utf-16be",
+      "utf-16le",
+      "utf-8",
+      "utf-8-bom"
+    ]
+  },
+  "blockedResources": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "dangerous_env_vars",
+      "hooks",
+      "mcp_servers",
+      "plugins",
+      "project_config",
+      "project_memory",
+      "project_skills",
+      "prompt_override"
+    ]
+  },
+  "cacheMissCauses": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "betas_changed",
+      "cache_control_changed",
+      "effort_changed",
+      "extra_body_changed",
+      "fast_mode_changed",
+      "first_request",
+      "global_cache_strategy_changed",
+      "idle_past_1h_ttl",
+      "idle_past_ttl",
+      "model_switched",
+      "system_prompt_changed",
+      "thinking_mode_changed",
+      "tool_definitions_changed",
+      "unknown"
+    ]
+  },
+  "fuzzyMatchStrategies": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "block_anchor",
+      "desanitize_normalized",
+      "escape_normalized",
+      "exact",
+      "indentation_flexible",
+      "line_trimmed",
+      "whitespace_normalized"
+    ]
+  },
+  "envAccessTiers": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "append",
+      "builtin",
+      "engine",
+      "prepend",
+      "user"
+    ]
+  },
+  "envOperations": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "delete",
+      "get",
+      "set"
+    ]
+  },
+  "skillTrustTiers": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "core",
+      "installed",
+      "project",
+      "user"
+    ]
+  },
+  "agentSources": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "built-in",
+      "flag",
+      "local",
+      "managed",
+      "plugin",
+      "project",
+      "user"
+    ]
+  },
+  "validInstallScopes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "local",
+      "project",
+      "user"
+    ]
+  },
+  "pluginDelisting": {
+    "kind": "object",
+    "keys": [
+      "autoRunsOnStartup",
+      "bothModes",
+      "capability",
+      "command",
+      "description",
+      "marketplaceOptIn",
+      "persistedStore"
+    ]
+  },
+  "defaultMarketplace": {
+    "kind": "object",
+    "keys": [
+      "autoRunsOnStartup",
+      "bothModes",
+      "capability",
+      "command",
+      "defaultName",
+      "description",
+      "nameEnv",
+      "sourceEnv",
+      "workspaceTrustGated"
+    ]
+  },
+  "pluginStartupReconcile": {
+    "kind": "object",
+    "keys": [
+      "autoRunsOnStartup",
+      "bothModes",
+      "capability",
+      "command",
+      "description",
+      "signal"
+    ]
+  },
+  "privacyLevels": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "default",
+      "essential-traffic",
+      "no-telemetry"
+    ]
+  },
+  "privacy": {
+    "kind": "object",
+    "keys": [
+      "essentialTrafficOnly",
+      "essentialTrafficOnlyReason",
+      "level",
+      "telemetryDisabled"
+    ]
+  },
+  "diagnosticSeverityNames": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "Error",
+      "Hint",
+      "Info",
+      "Warning"
+    ]
+  },
+  "taskStatus": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "completed",
+      "failed",
+      "killed",
+      "pending",
+      "running"
+    ]
+  },
+  "taskTerminalStatus": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "completed",
+      "failed",
+      "stopped"
+    ]
+  },
+  "taskTypes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "agent",
+      "bash",
+      "monitor",
+      "workflow"
+    ]
+  },
+  "fileImagesKinds": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "mcp",
+      "notebook",
+      "pdf"
+    ]
+  },
+  "mcpAuthStatus": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "auth_url",
+      "error",
+      "ok",
+      "unsupported"
+    ]
+  },
+  "mcpOAuthClientSecretEnv": {
+    "kind": "scalar"
+  },
+  "serviceTiers": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "batch",
+      "priority",
+      "standard"
+    ]
+  },
+  "provisionDiagnosticEvents": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "session_activity_at_shutdown",
+      "session_idle",
+      "session_idle_30s",
+      "session_keepalive_heartbeat",
+      "session_permission_wait_at_shutdown"
+    ]
+  },
+  "sessionIdleDiagnosticEvent": {
+    "kind": "scalar"
+  },
+  "mcpElicitationActions": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "accept",
+      "cancel",
+      "decline"
+    ]
+  },
+  "mcpElicitationModes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "form",
+      "url"
+    ]
+  },
+  "mcpLogLevels": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "alert",
+      "critical",
+      "debug",
+      "emergency",
+      "error",
+      "info",
+      "notice",
+      "warning"
+    ]
+  },
+  "ideAutoConnect": {
+    "kind": "object",
+    "keys": [
+      "configKey",
+      "overrideEnv",
+      "portEnv",
+      "resolved"
+    ]
+  },
+  "completionShells": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "bash",
+      "zsh"
+    ]
+  },
+  "toolSearch": {
+    "kind": "object",
+    "keys": [
+      "defaultAutoPercentage",
+      "deferUntrustedMcpEnv",
+      "env",
+      "killSwitchEnv",
+      "modes",
+      "resolved"
+    ]
+  },
+  "agentListInMessages": {
+    "kind": "object",
+    "keys": [
+      "env",
+      "resolved"
+    ]
+  },
+  "subcommands": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "attach",
+      "auth approve",
+      "auth reject",
+      "auth status",
+      "doctor",
+      "install",
+      "kill",
+      "logs",
+      "mcp serve",
+      "plugin",
+      "ps",
+      "update"
+    ]
+  },
+  "rewindFiles": {
+    "kind": "object",
+    "keys": [
+      "argument",
+      "description",
+      "dryRunFlag",
+      "flag",
+      "usage"
+    ]
+  },
+  "inspectorTabs": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "agents",
+      "config",
+      "mcp",
+      "output",
+      "providers",
+      "queue",
+      "si",
+      "status",
+      "thinking",
+      "usage"
+    ]
+  },
+  "usageViews": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "cache",
+      "context",
+      "history",
+      "perf",
+      "provider",
+      "quality",
+      "session",
+      "spend"
+    ]
+  },
+  "fleetModel": {
+    "kind": "object",
+    "keys": [
+      "buckets",
+      "deferredSurfaces",
+      "finishDropCauses",
+      "livenessStates",
+      "statuses"
+    ]
+  },
+  "telemetryJournal": {
+    "kind": "object",
+    "keys": [
+      "crossAgent",
+      "dataDir",
+      "envToggles",
+      "layout",
+      "reRepricedFromModel",
+      "readsDataDirs",
+      "recordTypes",
+      "schemaVersion"
+    ]
+  },
+  "otlpTelemetry": {
+    "kind": "object",
+    "keys": [
+      "active",
+      "consoleExport",
+      "endpoint",
+      "endpointEnvVars",
+      "endpointPerSignal",
+      "exportIntervalEnv",
+      "exportIntervalMs",
+      "exporterEnv",
+      "exporterTypes",
+      "headersHelperConfigured",
+      "headersHelperEnvVars",
+      "inactiveReason",
+      "masterEnableEnvVar",
+      "masterEnableEnvVars",
+      "otlpExport",
+      "privacyLevel",
+      "protocol",
+      "protocolEnvVars",
+      "protocolError",
+      "runtimeCountersNote",
+      "suppressedInTest",
+      "telemetryDisabled",
+      "telemetryMasterDisabled"
+    ]
+  },
+  "settableConfigKeys": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "appendSystemPrompt",
+      "baseUrl",
+      "bashOutputMaxChars",
+      "cacheTtl",
+      "compactionModel",
+      "composerHintsEnabled",
+      "copyFullResponse",
+      "deferTools",
+      "dynamicWorkflowSize",
+      "fallbackModel",
+      "fileCheckpointingEnabled",
+      "heapDumpOnMemoryWarning",
+      "language",
+      "maxBudgetUsd",
+      "maxEffortLevel",
+      "maxTurns",
+      "maxWebSearchesPerSession",
+      "model",
+      "permissionMode",
+      "provider",
+      "safeMode",
+      "sandboxExcludedCommands",
+      "showStatusInTerminalTab",
+      "skill",
+      "statusLine",
+      "strictMcpConfig",
+      "subagentDefaultModel",
+      "superinference.enforcing",
+      "superinference.useLLMCritic",
+      "taskOutputMaxChars",
+      "thinkingLevel",
+      "tipsEnabled",
+      "tokenBudget",
+      "verbose"
+    ]
+  },
+  "outputBounding": {
+    "kind": "object",
+    "keys": [
+      "streamBackpressure",
+      "toolResult"
+    ]
+  },
+  "envIntLimits": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "BASH_MAX_OUTPUT_LENGTH",
+      "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS",
+      "CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION",
+      "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH",
+      "SUPERINFERENCE_MAX_TOOL_CONCURRENCY",
+      "SUPERINFERENCE_PARALLEL_TOOL_TIMEOUT",
+      "SUPERINFERENCE_SEQUENTIAL_TOOL_TIMEOUT",
+      "TASK_MAX_OUTPUT_LENGTH"
+    ]
+  },
+  "lspServers": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "go",
+      "python",
+      "rust",
+      "typescript"
+    ]
+  },
+  "lspConfigFiles": {
+    "kind": "list",
+    "itemGate": false
+  },
+  "lspHealthNotifications": {
+    "kind": "scalar"
+  },
+  "terminalCapabilities": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "alternateScreen",
+      "bracketedPaste",
+      "cursorUpViewportSafe",
+      "focusReporting",
+      "kittyKeyboard",
+      "modifyOtherKeys",
+      "sgrMouseMode",
+      "synchronizedOutput"
+    ]
+  },
+  "terminalCapabilityDisableReasons": {
+    "kind": "list",
+    "itemGate": true,
+    "items": []
+  },
+  "terminalIdentity": {
+    "kind": "scalar"
+  },
+  "stdinOverride": {
+    "kind": "object",
+    "keys": [
+      "eligible",
+      "reason"
+    ]
+  },
+  "jetbrainsPlugin": {
+    "kind": "scalar"
+  },
+  "terminalApp": {
+    "kind": "scalar"
+  },
+  "xtermJs": {
+    "kind": "scalar"
+  },
+  "preferredTerminal": {
+    "kind": "scalar"
+  },
+  "softwareBidiReordering": {
+    "kind": "scalar"
+  },
+  "experimentalEnvFlags": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "--use-system-ca / --use-openssl-ca",
+      "AI_API_KEY_HELPER_SLOW_MS",
+      "AI_ARCHITECT_MODEL",
+      "AI_SMALL_FAST_MODEL",
+      "AMI_ACCEPT_DANGEROUS_MODE",
+      "AMI_ACCEPT_DEV_CHANNELS",
+      "AMI_ACCEPT_WORKSPACE_TRUST",
+      "AMI_ACCESSIBILITY",
+      "AMI_ADVISOR_MODEL",
+      "AMI_AGENT_COLOR",
+      "AMI_AGENT_NAME",
+      "AMI_ALLOW_INSPECTOR",
+      "AMI_ALLOW_MANAGED_PERMISSION_RULES_ONLY",
+      "AMI_ANSI_EMULATE",
+      "AMI_AUTO_MODE_CIRCUIT_BREAKER",
+      "AMI_AUTO_MODE_CLASSIFIER_DUMP",
+      "AMI_BASH_HEADLESS_RENDER",
+      "AMI_BASH_OUTPUT_FILE_MODE",
+      "AMI_BG_SESSION",
+      "AMI_BUBBLEWRAP",
+      "AMI_CELL_DIFF",
+      "AMI_CLIENT_CA",
+      "AMI_CLIPBOARD_BUILTIN",
+      "AMI_CODE_LINE_NUMBERS",
+      "AMI_COLLAPSE_BG_NOTIFICATIONS",
+      "AMI_COMMIT_LOG",
+      "AMI_CONDENSED_BANNER",
+      "AMI_CONDENSED_DIFFS",
+      "AMI_COPY_FRIENDLY",
+      "AMI_CREDENTIAL_CACHE_TTL_MS",
+      "AMI_CURSOR_STYLE",
+      "AMI_DEBUG",
+      "AMI_DEBUG_FILE",
+      "AMI_DEBUG_FILTER",
+      "AMI_DEBUG_KEYS",
+      "AMI_DEBUG_REPAINTS",
+      "AMI_DEBUG_SELECTION",
+      "AMI_DEMO_VERSION",
+      "AMI_DIFF_AUTOWIDTH",
+      "AMI_DIFF_IGNORE_CASE",
+      "AMI_DIFF_LARGE_FILE_LINES",
+      "AMI_DIFF_NO_HIGHLIGHT",
+      "AMI_DIFF_THEME",
+      "AMI_DIM_DIFFS",
+      "AMI_DISABLE_ADVISOR_TOOL",
+      "AMI_DISABLE_BACKGROUND_TASKS",
+      "AMI_DISABLE_ESCAPE_DOUBLE_PRESS",
+      "AMI_DISABLE_GIT_INSTRUCTIONS",
+      "AMI_DISABLE_LSP",
+      "AMI_DISABLE_SKILL_CATALOG",
+      "AMI_DISABLE_TERMINAL_TITLE",
+      "AMI_DISABLE_UPDOWN_CURSOR_MOVEMENT",
+      "AMI_EDITOR_MODE",
+      "AMI_ENABLE_TITLE_GENERATION",
+      "AMI_EXIT_AFTER_FIRST_RENDER",
+      "AMI_EXPANDED_VIEW_PERSIST",
+      "AMI_EXPAND_LATEST_BASH",
+      "AMI_EXPAND_SHELL_OUTPUT",
+      "AMI_EXPORT_LOCATE",
+      "AMI_EXPORT_RENDERED",
+      "AMI_FAULT_INJECTION",
+      "AMI_FILE_READ_ERROR_ON_TOKEN_BUDGET",
+      "AMI_FILE_READ_MAX_OUTPUT_TOKENS",
+      "AMI_FILE_READ_MAX_SIZE_BYTES",
+      "AMI_FORCE_FULL_BANNER",
+      "AMI_GIT_REMOTE",
+      "AMI_GLOB_HIDDEN",
+      "AMI_GLOB_MAX_RESULTS",
+      "AMI_GLOB_NO_IGNORE",
+      "AMI_GLOB_RG",
+      "AMI_GLOB_TIMEOUT_SECONDS",
+      "AMI_GROUP_CONSECUTIVE_TOOLS",
+      "AMI_HISTORY_AGE",
+      "AMI_HISTORY_RECALL_LIMIT",
+      "AMI_HYPERLINKS",
+      "AMI_IDLE_SEQUENCE",
+      "AMI_IDLE_TIPS",
+      "AMI_LEADER_PERMISSION_POLL_INTERVAL_MS",
+      "AMI_LINE_NUMBER_STYLE",
+      "AMI_LIVE_ANSI_COLOR",
+      "AMI_LIVE_OUTPUT_BOUNDARY",
+      "AMI_MASCOT_SILENT",
+      "AMI_MAX_OLD_SPACE_MB",
+      "AMI_MOCK_RATE_LIMIT",
+      "AMI_MOUSE_HOVER_TRACE",
+      "AMI_MOUSE_MODE",
+      "AMI_MOUSE_MOTION",
+      "AMI_NO_CWD_REPORT",
+      "AMI_NO_PROGRESS",
+      "AMI_OUTLINE_LISTS",
+      "AMI_PASTE_DEBUG",
+      "AMI_PASTE_HIGHLIGHT",
+      "AMI_PASTE_PERSIST",
+      "AMI_PASTE_PREVIEW",
+      "AMI_PASTE_RETENTION_DAYS",
+      "AMI_PERMISSION_AUTO_DISMISS_MS",
+      "AMI_PERMISSION_EXPLAINER",
+      "AMI_PERMISSION_PREVIEW_HIGHLIGHT",
+      "AMI_PREFER_TMUX",
+      "AMI_PROFILE_QUERY",
+      "AMI_PROFILE_TRACE",
+      "AMI_PROMPT_PREVIEW",
+      "AMI_PROXY_RESOLVES_HOSTS",
+      "AMI_PR_IDLE_STOP_MS",
+      "AMI_PR_POLL_INTERVAL_MS",
+      "AMI_PR_SLOW_THRESHOLD_MS",
+      "AMI_PR_STATUS",
+      "AMI_QUESTION_PANEL_MIN_HEIGHT",
+      "AMI_QUEUE_PREVIEW",
+      "AMI_RECENT_ACTIVITY",
+      "AMI_REMOTE",
+      "AMI_REMOTE_MEMORY_DIR",
+      "AMI_RENDER_METRICS",
+      "AMI_REQUIRE_DANGEROUS_MODE_CONSENT",
+      "AMI_REQUIRE_SANDBOX_NETWORK_ISOLATION",
+      "AMI_REQUIRE_WORKSPACE_TRUST_CONSENT",
+      "AMI_RESUME_ALL_PROJECTS",
+      "AMI_SANDBOX_AUTO_ALLOW_BASH",
+      "AMI_SCROLL_SPEED",
+      "AMI_SESSION_CONTENT_TRACE",
+      "AMI_SHOW_TURN_DURATION",
+      "AMI_SKILL_FETCH_TIMEOUT_MS",
+      "AMI_SKIP_PROMPT_HISTORY",
+      "AMI_SKIP_SESSION_HISTORY",
+      "AMI_SLOW_RENDER",
+      "AMI_SPEND_THRESHOLD_USD",
+      "AMI_SPINNER_SHIMMER",
+      "AMI_SPINNER_VERBS",
+      "AMI_STARTUP_ADVISORY",
+      "AMI_STARTUP_PROFILE",
+      "AMI_STARTUP_TIME",
+      "AMI_STRICT_MCP_CONFIG",
+      "AMI_STRIP_DANGEROUS_ALLOW_RULES",
+      "AMI_SUBAGENT_PLAN_REQUIRED",
+      "AMI_SUPPRESS_SESSION_STATE_EVENTS",
+      "AMI_SYNTAX_HIGHLIGHT",
+      "AMI_SYNTAX_THEME",
+      "AMI_TAB_STATUS",
+      "AMI_TEAMMATE_IDLE_WAIT_MS",
+      "AMI_TEAMMATE_MODE",
+      "AMI_TEAMMATE_PLAN_MODE_REQUIRED",
+      "AMI_TEAM_NAME",
+      "AMI_TERMINAL_QUERY",
+      "AMI_TERMINAL_RECORDING",
+      "AMI_TERM_BG",
+      "AMI_THEME",
+      "AMI_THEME_WATCH",
+      "AMI_THINKING_KEEP_LATEST",
+      "AMI_TIPS",
+      "AMI_TIPS_OVERRIDE",
+      "AMI_TOKEN_USAGE_REMINDER",
+      "AMI_TOOL_GROUP_NO_GITOPS",
+      "AMI_TOOL_GROUP_NO_TEAMMEM",
+      "AMI_TOOL_GROUP_SUMMARY",
+      "AMI_TRANSCRIPT_MODE",
+      "AMI_USAGE_TZ",
+      "AMI_USE_COWORK_PLUGINS",
+      "AMI_VERBOSE",
+      "AMI_VERIFY_API_KEY",
+      "AMI_WORKTREE_TOOLS",
+      "BASH_MAX_OUTPUT_LENGTH",
+      "DISABLE_<NAME>_COMMAND",
+      "FORCE_HYPERLINK",
+      "HTTPS_PROXY",
+      "HTTP_PROXY",
+      "MAX_STRUCTURED_OUTPUT_RETRIES",
+      "NODE_EXTRA_CA_CERTS",
+      "NO_PROXY",
+      "SUPERINFERENCE_ALWAYS_ENABLE_EFFORT",
+      "SUPERINFERENCE_AUTO_COMPACT_WINDOW",
+      "SUPERINFERENCE_AWAIT_CLASSIFIER_BEFORE_DIALOG",
+      "SUPERINFERENCE_BLOCKING_LIMIT_OVERRIDE",
+      "SUPERINFERENCE_CANCEL_SIBLINGS_ON_ERROR",
+      "SUPERINFERENCE_COMPACTION_PROMPT_DIR",
+      "SUPERINFERENCE_COMPACT_CLEAR_AT_LEAST",
+      "SUPERINFERENCE_COMPANION_NAME",
+      "SUPERINFERENCE_COMPANION_SPECIES",
+      "SUPERINFERENCE_CONTEXT_EPOCH_DIR",
+      "SUPERINFERENCE_CONTEXT_EPOCH_MAX_LINE_BYTES",
+      "SUPERINFERENCE_COORDINATOR_MODE",
+      "SUPERINFERENCE_DETECT_LANGUAGE",
+      "SUPERINFERENCE_DISABLE_ARCHITECT",
+      "SUPERINFERENCE_DISABLE_AUTO_COMPACT",
+      "SUPERINFERENCE_DISABLE_COMMAND_INJECTION_CHECK",
+      "SUPERINFERENCE_DISABLE_COMPACT",
+      "SUPERINFERENCE_DISABLE_COST_WARNINGS",
+      "SUPERINFERENCE_DISABLE_GIT_INSTRUCTIONS",
+      "SUPERINFERENCE_DISABLE_IDLE_COMPACT",
+      "SUPERINFERENCE_DISABLE_IDLE_RETURN",
+      "SUPERINFERENCE_DISABLE_REDUCED_RESULT_SPILL",
+      "SUPERINFERENCE_EMIT_TOOL_USE_SUMMARIES",
+      "SUPERINFERENCE_FEATURE_<NAME>",
+      "SUPERINFERENCE_FEATURE_CONTEXT_COLLAPSE",
+      "SUPERINFERENCE_FORCE_COMPACT",
+      "SUPERINFERENCE_FRITO_KEYCHAIN_OFF",
+      "SUPERINFERENCE_GIT_WATCH",
+      "SUPERINFERENCE_IDLE_COMPACT_CACHE_PRESERVE",
+      "SUPERINFERENCE_IDLE_COMPACT_GAP_MINUTES",
+      "SUPERINFERENCE_IDLE_COMPACT_KEEP",
+      "SUPERINFERENCE_IDLE_RETURN_MINUTES",
+      "SUPERINFERENCE_IDLE_RETURN_TOKENS",
+      "SUPERINFERENCE_IDLE_THINKING_KEEP",
+      "SUPERINFERENCE_LANGUAGE",
+      "SUPERINFERENCE_MAX_IMAGE_BYTES",
+      "SUPERINFERENCE_MAX_MEDIA_PER_REQUEST",
+      "SUPERINFERENCE_MAX_SPAWN_DEPTH",
+      "SUPERINFERENCE_NEAR_LIMIT_FRACTION",
+      "SUPERINFERENCE_OVERLAP_READONLY_TOOL_PREFETCH",
+      "SUPERINFERENCE_PERSIST_ALLOW_RULES",
+      "SUPERINFERENCE_POST_COMPACT_BUDGET",
+      "SUPERINFERENCE_PREFLIGHT",
+      "SUPERINFERENCE_SETTINGS",
+      "SUPERINFERENCE_SETTING_SOURCES",
+      "SUPERINFERENCE_SIDE_QUESTION",
+      "SUPERINFERENCE_SIMPLE",
+      "SUPERINFERENCE_SLOW_OPERATION_THRESHOLD_MS",
+      "SUPERINFERENCE_SPAWN_DEPTH",
+      "SUPERINFERENCE_STATUSLINE_PADDING",
+      "SUPERINFERENCE_STREAM_READONLY_TOOL_RESULTS",
+      "SUPERINFERENCE_STRICT_TOOL_PAIRING",
+      "SUPERINFERENCE_SUMMARY_OUTPUT_RESERVE",
+      "SUPERINFERENCE_TEAMMATE_MODE",
+      "SUPERINFERENCE_TOOLS",
+      "SUPERINFERENCE_TURN_ENDING_DENY_TOOLS",
+      "TASK_MAX_OUTPUT_LENGTH"
+    ]
+  },
+  "processEnvDefaults": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "COREPACK_ENABLE_AUTO_PIN"
+    ]
+  },
+  "startupMigrations": {
+    "kind": "object",
+    "keys": [
+      "configKey",
+      "currentVersion",
+      "notifiesOnce",
+      "orderedSet"
+    ]
+  },
+  "updateCheck": {
+    "kind": "object",
+    "keys": [
+      "cacheFile",
+      "changelogCacheFile",
+      "changelogUrl",
+      "channel",
+      "channelConfigFile",
+      "checkIntervalMs",
+      "compatRange",
+      "developmentInstall",
+      "disabledReason",
+      "envKnobs",
+      "fallbackUrl",
+      "inSessionUpdateStatus",
+      "installDiagnostics",
+      "installMethod",
+      "installScope",
+      "installScopeReconciliation",
+      "maxReleaseNotesShown",
+      "maxVersion",
+      "noticeCount",
+      "persistedChannel",
+      "pinnedVersion",
+      "primaryUrl",
+      "recheckIntervalMs",
+      "releaseNotesEnabled",
+      "requiredVersion",
+      "selfUpdate",
+      "singleFlight",
+      "updateInProgress",
+      "updateLockFile",
+      "updateTarget",
+      "userAgentFormat"
+    ]
+  },
+  "installMethod": {
+    "kind": "object",
+    "keys": [
+      "method",
+      "scope"
+    ]
+  },
+  "capabilityGates": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "lsp",
+      "outputGate",
+      "teammates",
+      "workflow-scripts"
+    ]
+  },
+  "colorTier": {
+    "kind": "object",
+    "keys": [
+      "boostedForXtermJs",
+      "brandScheme",
+      "clampedForTmux",
+      "resolved"
+    ]
+  },
+  "brandMascot": {
+    "kind": "object",
+    "keys": [
+      "appleEyes",
+      "jumpSequence",
+      "poseWidths",
+      "poses",
+      "width",
+      "widthStable"
+    ]
+  },
+  "sandbox": {
+    "kind": "object",
+    "keys": [
+      "allowNetwork",
+      "autoAllowBashIfSandboxed",
+      "image",
+      "mode"
+    ]
+  },
+  "speculationOverlay": {
+    "kind": "object",
+    "keys": [
+      "safeReadTools",
+      "writeTools"
+    ]
+  },
+  "runtimeEnvironment": {
+    "kind": "object",
+    "keys": [
+      "containerId",
+      "containerIdStatus",
+      "inContainer",
+      "libc"
+    ]
+  },
+  "amiThemes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "auto",
+      "dark",
+      "dark-ansi",
+      "dark-daltonized",
+      "light",
+      "light-ansi",
+      "light-daltonized"
+    ]
+  },
+  "syntaxHighlight": {
+    "kind": "object",
+    "keys": [
+      "enabled",
+      "syntaxTheme",
+      "syntaxThemeSource"
+    ]
+  },
+  "standaloneAgent": {
+    "kind": "object",
+    "keys": []
+  },
+  "startupGuards": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "build-expiry",
+      "heap-ceiling",
+      "node-version"
+    ]
+  },
+  "accessibility": {
+    "kind": "object",
+    "keys": [
+      "prefersReducedMotion"
+    ]
+  },
+  "dangerousMode": {
+    "kind": "object",
+    "keys": [
+      "skipAcknowledgementPrompt"
+    ]
+  },
+  "teammateMode": {
+    "kind": "object",
+    "keys": [
+      "active",
+      "iterm2",
+      "requested",
+      "supported"
+    ]
+  },
+  "settingsValidation": {
+    "kind": "object",
+    "keys": [
+      "enabled",
+      "errors"
+    ]
+  },
+  "platformSupport": {
+    "kind": "object",
+    "keys": [
+      "isSupported",
+      "platform",
+      "reason",
+      "supported"
+    ]
+  },
+  "runtimeTooling": {
+    "kind": "object",
+    "keys": [
+      "packageManagers",
+      "runtimes"
+    ]
+  },
+  "runtimeMode": {
+    "kind": "object",
+    "keys": [
+      "bundled",
+      "entry",
+      "execPath",
+      "selfCommand",
+      "selfCommandOverridden"
+    ]
+  },
+  "shellIntegration": {
+    "kind": "object",
+    "keys": [
+      "aliasesCaptured",
+      "configFile",
+      "configFileExists",
+      "reason",
+      "shell",
+      "shellType"
+    ]
+  },
+  "repository": {
+    "kind": "object",
+    "keys": [
+      "detected"
+    ]
+  },
+  "startupWarnings": {
+    "kind": "list",
+    "itemGate": false
+  }
+}

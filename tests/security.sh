@@ -257,17 +257,37 @@ fi
 # ═══════════════════════════════════════════════════════════════════
 section "Repo Structure"
 
+# Repo-hygiene checks care about what is committed/committable — NOT local runtime
+# scratch (`.superinference/` analytics, `__pycache__/*.pyc`, a local `frito.json`).
+# Those are all gitignored, so filter every candidate through `git check-ignore`:
+# anything git would ignore is invisible to CI and must not fail these checks.
+is_ignored() {
+  git -C "$CI_DIR" check-ignore -q "$1" 2>/dev/null
+}
+# Drop gitignored paths from a newline-separated list; echoes the survivors.
+drop_ignored() {
+  local line out=""
+  while IFS= read -r line; do
+    [ -z "$line" ] && continue
+    is_ignored "$line" && continue
+    out="${out:+$out$'\n'}$line"
+  done
+  printf '%s' "$out"
+}
+
 UNEXPECTED=$(find "$CI_DIR" -type f \
   -not -path "*/.git/*" \
   -not -name "*.sh" \
+  -not -name "*.py" \
   -not -name "*.yml" \
   -not -name "*.yaml" \
   -not -name "*.md" \
   -not -name "*.json" \
   -not -name "*.txt" \
+  -not -name "*.jq" \
   -not -name ".gitignore" \
   -not -name "LICENSE" \
-  2>/dev/null | head -5 || true)
+  2>/dev/null | drop_ignored | head -5 || true)
 
 if [ -z "$UNEXPECTED" ]; then
   pass "repo: only expected file types"
@@ -275,10 +295,10 @@ else
   fail "repo: unexpected files" "$UNEXPECTED"
 fi
 
-LARGE=$(find "$CI_DIR" -type f -size +1M -not -path "*/.git/*" 2>/dev/null | head -1 || true)
+LARGE=$(find "$CI_DIR" -type f -size +1M -not -path "*/.git/*" 2>/dev/null | drop_ignored | head -1 || true)
 [ -z "$LARGE" ] && pass "repo: no files >1MB" || fail "repo: large file" "$LARGE"
 
-HIDDEN=$(find "$CI_DIR" -maxdepth 1 -name ".*" -not -name ".git" -not -name ".github" -not -name ".gitignore" 2>/dev/null | head -1 || true)
+HIDDEN=$(find "$CI_DIR" -maxdepth 1 -name ".*" -not -name ".git" -not -name ".github" -not -name ".gitignore" 2>/dev/null | drop_ignored | head -1 || true)
 [ -z "$HIDDEN" ] && pass "repo: no unexpected hidden files" || fail "repo: hidden file" "$HIDDEN"
 
 summary

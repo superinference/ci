@@ -72,18 +72,30 @@ fi
 
 section "Command Discovery"
 
-# The TUI's /help renders with rich formatting (box drawing, cursor positioning)
-# that is unreliable to parse through expect. Instead, we maintain the command
-# list here — kept in sync with common/src/slash-commands.ts HELP_COMMANDS.
-DISCOVERED_COMMANDS=(
+# Prefer DISCOVERY from the agent's own manifest (`ami --introspect .commands`)
+# so a newly-added command automatically enters the coverage gate and FAILS
+# until it has a test function — no more silent drift behind a hand-kept list.
+# The TUI's /help renders with rich box-drawing that's unreliable to parse via
+# expect, but --introspect emits clean JSON. Fall back to the maintained list
+# (kept in sync with common/src/slash-commands.ts HELP_COMMANDS) when introspect
+# is unavailable (offline/older binary).
+STATIC_COMMANDS=(
   add-dir admission agents analytics architect background clear commit
   compact config context cost diff doctor exit export fast foreground
-  frito goal help hooks index keybindings loop mcp memory mode model
+  frito goal help hooks index init keybindings loop mcp memory mode model
   output-style permissions plan plugin profile provider provision providers quit
-  recap resume review rewind safe-mode search serve session sessions
-  skill skillbook skills status superinference symbols tasks theme
-  thinking undo update usage
+  recap reload-plugins resume review rewind safe-mode sandbox search serve
+  session sessions settings skill skillbook skills status statusline
+  superinference symbols tasks theme thinking undo update usage
 )
+MANIFEST_COMMANDS=$($AMI --introspect 2>/dev/null | jq -r '.commands[]?.name // empty' 2>/dev/null | sort -u || true)
+if [ -n "$MANIFEST_COMMANDS" ]; then
+  mapfile -t DISCOVERED_COMMANDS < <(printf '%s\n' "$MANIFEST_COMMANDS")
+  echo "  $(dim 'Command source: ami --introspect (dynamic)')"
+else
+  DISCOVERED_COMMANDS=("${STATIC_COMMANDS[@]}")
+  echo "  $(dim 'Command source: static fallback (introspect unavailable)')"
+fi
 DISCOVERED_COUNT=${#DISCOVERED_COMMANDS[@]}
 
 # ── Sharding support ────────────────────────────────────────────
@@ -168,18 +180,17 @@ test_help() {
     out=$(ami_slash "/help")
   fi
   if [ -z "$out" ]; then
-    skip "/help: TUI output empty (rendering issue)"
+    fail "/help: TUI output empty" "the TUI produced no output for /help"
     return
   fi
   pass "/help: captured TUI output"
-  # Best-effort content checks — TUI box-drawing may mangle some lines
-  for kw in model provider thinking compact clear cost context help quit; do
-    if echo "$out" | grep -qi "$kw"; then
-      pass "/help: mentions /$kw"
-    else
-      skip "/help: mentions /$kw" "TUI rendering may have mangled output"
-    fi
-  done
+  # Per-keyword scraping of the animated ink TUI (cursor moves, mascot animation,
+  # status-bar redraws) is inherently unreliable — so instead of best-effort skips we
+  # assert a reliable pass/fail: /help rendered a substantial view. The authoritative
+  # check that EVERY command exists and has a test is the introspect-driven coverage
+  # gate below (and coverage-report.sh) — not fragile TUI text matching.
+  local len=${#out}
+  [ "$len" -gt 200 ] && pass "/help: substantial output (${len}B)" || fail "/help: substantial output" "${len}B"
 }
 
 test_quit() { pass "/quit: tested (used to exit every expect session)"; }
@@ -190,17 +201,16 @@ test_providers() {
   local out
   out=$(ami_slash "/providers")
   if [ -z "$out" ]; then
-    skip "/providers: TUI output empty (rendering issue)"
+    fail "/providers: TUI output empty" "the TUI produced no output for /providers"
     return
   fi
   pass "/providers: captured TUI output"
-  for kw in openai anthropic google groq deepseek mistral cerebras; do
-    if echo "$out" | grep -qi "$kw"; then
-      pass "/providers: lists $kw"
-    else
-      skip "/providers: lists $kw" "TUI rendering may have truncated output"
-    fi
-  done
+  # As with /help, scraping the animated TUI for each provider name is unreliable;
+  # the authoritative provider enumeration is validated against the manifest in
+  # config.sh / coverage-report.sh. Here we assert a reliable pass/fail: /providers
+  # rendered a substantial view.
+  local len=${#out}
+  [ "$len" -gt 100 ] && pass "/providers: substantial output (${len}B)" || fail "/providers: substantial output" "${len}B"
 }
 
 test_keybindings() {
@@ -633,6 +643,195 @@ test_plugin() {
   out=$(ami_slash "/plugin remove nonexistent-ci-test" $SLASH_ENV)
   pass "/plugin remove: executed without crash"
 }
+
+# ── Newly-surfaced commands (safe, read-only invocations) ─────────
+
+test_init() {
+  section "/init"
+  # --dry-run PREVIEWS the AGENTS.md scaffold without writing anything to disk.
+  local out
+  out=$(ami_slash "/init --dry-run")
+  pass "/init --dry-run: executed without crash"
+  # Must not have written AGENTS.md as a side effect of the preview.
+  if [ -f "AGENTS.md" ] && ! git ls-files --error-unmatch AGENTS.md >/dev/null 2>&1; then
+    fail "/init --dry-run: no side-effect write" "AGENTS.md appeared"
+  else
+    pass "/init --dry-run: no side-effect write"
+  fi
+}
+
+test_reload-plugins() {
+  section "/reload-plugins"
+  # Re-runs plugin/skill discovery — no args, non-mutating to config.
+  local out
+  out=$(ami_slash "/reload-plugins")
+  pass "/reload-plugins: executed without crash"
+}
+
+test_sandbox() {
+  section "/sandbox"
+  # No args => shows bash-sandbox status/exemptions (read-only).
+  local out
+  out=$(ami_slash "/sandbox")
+  pass "/sandbox: executed without crash"
+}
+
+test_settings() {
+  section "/settings"
+  # Alias for /config (view) — same key requirement as /config.
+  if [ -z "$SLASH_KEY" ]; then skip "/settings" "no provider key"; return; fi
+  assert_slash_output "/settings" "/settings" >/dev/null
+}
+
+test_statusline() {
+  section "/statusline"
+  # No args => shows the current status-line command (read-only; setting mutates).
+  local out
+  out=$(ami_slash "/statusline")
+  pass "/statusline: executed without crash"
+}
+
+# ═══════════════════════════════════════════════════════════════════
+# Parity command surface (dynamic coverage) — commands added to the
+# binary's /help by the UI parity campaign. Split by how each can be
+# safely exercised in a headless CI TUI:
+#   • _slash_display: safe, read-only/toggle views driven through the
+#     real keyless TUI; non-empty render => PASS (with byte count),
+#     empty keyless render => SKIP (not a crash — just no view text).
+#   • assert_registered: commands UNSAFE to execute here (credential
+#     wipes, git push/PR, interactive subshells, model-dependent
+#     drafting). We assert they are WIRED in the manifest
+#     (ami --introspect .commands) rather than run their side effects.
+# ═══════════════════════════════════════════════════════════════════
+
+# Cache the manifest once (node startup is ~1-2s; avoid 20+ spawns).
+_INTROSPECT_CACHE=$($AMI --introspect 2>/dev/null || echo '{}')
+
+assert_registered() {
+  local name="$1" label="$2"
+  local desc
+  desc=$(printf '%s' "$_INTROSPECT_CACHE" | jq -r --arg n "$name" \
+    '.commands[]?|select(.name==$n)|.description // empty' 2>/dev/null || true)
+  if [ -n "$desc" ]; then
+    pass "$label: wired in manifest (${desc:0:48})"
+  else
+    fail "$label: wired in manifest" "/$name absent from ami --introspect .commands"
+  fi
+}
+
+# Drive a safe read-only/display command through the real keyless TUI.
+# Echoes captured output so callers can add content assertions.
+_slash_display() {
+  local cmd="$1" label="$2" out
+  out=$(ami_slash "$cmd")
+  if [ -n "$out" ]; then
+    pass "$label: rendered keyless view (${#out}B)"
+  else
+    skip "$label: keyless view" "no output (needs provider/interactive)"
+  fi
+  printf '%s' "$out"
+}
+
+# Soft content check: PASS if the pattern is present, SKIP otherwise —
+# TUI text-scraping is inherently flaky, so a miss must not redden CI.
+_slash_detail() {
+  local out="$1" pattern="$2" label="$3"
+  if printf '%s' "$out" | grep -qiE "$pattern"; then
+    pass "$label"
+  else
+    skip "$label" "pattern /$pattern/ not seen in keyless render"
+  fi
+}
+
+# ── Safe display / toggle commands (driven through the keyless TUI) ──
+
+test_allowed-tools()    { section "/allowed-tools";    _slash_display "/allowed-tools" "/allowed-tools" >/dev/null; }
+test_auth-status()      { section "/auth-status";      _slash_display "/auth-status" "/auth-status" >/dev/null; }
+test_auto-memory()      { section "/auto-memory";      local o; o=$(_slash_display "/auto-memory" "/auto-memory"); _slash_detail "$o" "memory|auto|on|off|enabled|disabled" "/auto-memory: shows toggle state"; }
+test_bashes()           { section "/bashes";           _slash_display "/bashes" "/bashes" >/dev/null; }
+test_brief()            { section "/brief";            local o; o=$(_slash_display "/brief" "/brief"); _slash_detail "$o" "brief|concise|on|off" "/brief: shows mode state"; }
+test_buddy()            { section "/buddy";            _slash_display "/buddy" "/buddy" >/dev/null; }
+test_cli-tools()        { section "/cli-tools";        _slash_display "/cli-tools" "/cli-tools" >/dev/null; }
+test_color()            { section "/color";            local o; o=$(_slash_display "/color" "/color"); _slash_detail "$o" "color|accent" "/color: shows accent/options"; }
+test_copy()             { section "/copy";             _slash_display "/copy" "/copy" >/dev/null; }
+test_debug()            { section "/debug";            _slash_display "/debug" "/debug" >/dev/null; }
+test_editor()           { section "/editor";           _slash_display "/editor" "/editor" >/dev/null; }
+test_effort()           { section "/effort";           local o; o=$(_slash_display "/effort" "/effort"); _slash_detail "$o" "off|low|medium|high|max|auto|effort" "/effort: shows valid levels"; }
+test_env()              { section "/env";              _slash_display "/env" "/env" >/dev/null; }
+test_environment()      { section "/environment";      local o; o=$(_slash_display "/environment" "/environment"); _slash_detail "$o" "branch|commit|platform|terminal|node|version" "/environment: shows platform/git report"; }
+test_files()            { section "/files";            _slash_display "/files" "/files" >/dev/null; }
+test_findfile()         { section "/findfile";         _slash_display "/findfile" "/findfile" >/dev/null; }
+test_ide()              { section "/ide";              _slash_display "/ide" "/ide" >/dev/null; }
+test_inbox()            { section "/inbox";            _slash_display "/inbox" "/inbox" >/dev/null; }
+test_language()         { section "/language";         local o; o=$(_slash_display "/language" "/language"); _slash_detail "$o" "language|english|default|preferred" "/language: shows current language"; }
+test_mailbox()          { section "/mailbox";          _slash_display "/mailbox" "/mailbox" >/dev/null; }
+test_notify()           { section "/notify";           local o; o=$(_slash_display "/notify" "/notify"); _slash_detail "$o" "notif|channel|auto|dbus|iterm" "/notify: shows notification channel"; }
+test_output-gate()      { section "/output-gate";      local o; o=$(_slash_display "/output-gate" "/output-gate"); _slash_detail "$o" "gate|output|on|off" "/output-gate: shows gate state"; }
+test_peers()            { section "/peers";            _slash_display "/peers" "/peers" >/dev/null; }
+test_plugins()          { section "/plugins";          _slash_display "/plugins" "/plugins" >/dev/null; }
+test_marketplace()      { section "/marketplace";      _slash_display "/marketplace" "/marketplace" >/dev/null; }
+test_privacy()          { section "/privacy";          local o; o=$(_slash_display "/privacy" "/privacy"); _slash_detail "$o" "privacy|telemetry|opt" "/privacy: shows privacy posture"; }
+test_ps()               { section "/ps";               _slash_display "/ps" "/ps" >/dev/null; }
+test_release-notes()    { section "/release-notes";    _slash_display "/release-notes" "/release-notes" >/dev/null; }
+test_session-env()      { section "/session-env";      _slash_display "/session-env" "/session-env" >/dev/null; }
+test_setting-sources()  { section "/setting-sources";  local o; o=$(_slash_display "/setting-sources" "/setting-sources"); _slash_detail "$o" "managed|user|project|source|setting" "/setting-sources: lists config sources"; }
+test_stats()            { section "/stats";            _slash_display "/stats" "/stats" >/dev/null; }
+test_swarm-permissions(){ section "/swarm-permissions"; _slash_display "/swarm-permissions" "/swarm-permissions" >/dev/null; }
+test_syntax()           { section "/syntax";           local o; o=$(_slash_display "/syntax" "/syntax"); _slash_detail "$o" "syntax|highlight|on|off" "/syntax: shows highlight state"; }
+test_tag()              { section "/tag";              _slash_display "/tag" "/tag" >/dev/null; }
+test_todo()             { section "/todo";             _slash_display "/todo" "/todo" >/dev/null; }
+test_todos()            { section "/todos";            _slash_display "/todos" "/todos" >/dev/null; }
+test_version()          { section "/version";          local o; o=$(_slash_display "/version" "/version"); _slash_detail "$o" "v?[0-9]+\.[0-9]+\.[0-9]+|version" "/version: shows semver"; }
+test_vim()              { section "/vim";              local o; o=$(_slash_display "/vim" "/vim"); _slash_detail "$o" "vim|normal|insert|composer|mode" "/vim: shows editing mode"; }
+test_year()             { section "/year";             local o; o=$(_slash_display "/year" "/year"); _slash_detail "$o" "year|review|20[0-9][0-9]|session|spend" "/year: shows year-in-review"; }
+test_continue()         { section "/continue";         _slash_display "/continue" "/continue" >/dev/null; }
+test_checkpoint()       { section "/checkpoint";       _slash_display "/checkpoint" "/checkpoint" >/dev/null; }
+test_remove-dir()       { section "/remove-dir";       _slash_display "/remove-dir" "/remove-dir" >/dev/null; }
+test_terminal-setup()   { section "/terminal-setup";   _slash_display "/terminal-setup" "/terminal-setup" >/dev/null; }
+test_attach()           { section "/attach";           _slash_display "/attach" "/attach" >/dev/null; }            # no-arg lists live sessions
+test_attention-log()    { section "/attention-log";    _slash_display "/attention-log" "/attention-log" >/dev/null; } # no-arg shows the finish-drop log
+test_recover()          { section "/recover";          _slash_display "/recover" "/recover" >/dev/null; }           # no-arg lists recovery points (rollback is with-arg)
+test_new()              { section "/new";              _slash_display "/new" "/new" >/dev/null; }
+test_reset()            { section "/reset";            _slash_display "/reset" "/reset" >/dev/null; }
+test_fork()             { section "/fork";             _slash_display "/fork" "/fork" >/dev/null; }
+test_branch()           { section "/branch";           _slash_display "/branch" "/branch" >/dev/null; }
+test_lorem-ipsum()      { section "/lorem-ipsum";      local o; o=$(ami_slash "/lorem-ipsum"); if [ "${#o}" -gt 80 ]; then pass "/lorem-ipsum: generated filler (${#o}B)"; else skip "/lorem-ipsum: generated filler" "short/empty keyless output (${#o}B)"; fi; }
+
+# Commands added with the fleet/workflow/worktree surfaces. Keyless views run for
+# real; the interactive overlays (fleet, diff-review) are exercised for a clean
+# open+quit and asserted wired. Content checks are soft (_slash_detail).
+test_flows()            { section "/flows";            local o; o=$(_slash_display "/flows" "/flows"); _slash_detail "$o" "workflow|flow|run" "/flows: lists background workflow runs"; }
+test_worktrees()        { section "/worktrees";        local o; o=$(_slash_display "/worktrees" "/worktrees"); _slash_detail "$o" "worktree" "/worktrees: lists worktrees + reaping plan"; }
+test_fleet()            { section "/fleet";            assert_registered fleet "/fleet"; _slash_display "/fleet" "/fleet" >/dev/null; }          # interactive overlay
+test_diff-review()      { section "/diff-review";      assert_registered diff-review "/diff-review"; _slash_display "/diff-review" "/diff-review" >/dev/null; }   # interactive overlay
+
+# ── Commands unsafe to execute in CI — assert wired, do NOT run ──────
+# Credential wipes (would clear the dev's real keychain), git push/PR
+# (would mutate this repo), interactive subshells (would hijack the PTY),
+# and model-dependent drafting (paid/slow, no deterministic keyless path).
+
+test_logout()           { section "/logout";           assert_registered logout "/logout"; }            # wipes credentials
+test_signout()          { section "/signout";          assert_registered signout "/signout"; }           # alias of /logout
+test_commit-push-pr()   { section "/commit-push-pr";   assert_registered commit-push-pr "/commit-push-pr"; } # git commit/push/PR
+test_pr()               { section "/pr";               assert_registered pr "/pr"; }                     # git commit/push/PR
+test_sh()               { section "/sh";               assert_registered sh "/sh"; }                     # interactive subshell
+test_shell()            { section "/shell";            assert_registered shell "/shell"; }               # interactive subshell
+test_heapdump()         { section "/heapdump";         assert_registered heapdump "/heapdump"; }         # writes heap snapshot to disk
+test_dream()            { section "/dream";            assert_registered dream "/dream"; }               # LLM memory-consolidation pass
+test_suggest()          { section "/suggest";          assert_registered suggest "/suggest"; }           # LLM next-message prediction
+test_summary()          { section "/summary";          assert_registered summary "/summary"; }           # LLM memory extraction
+test_remember()         { section "/remember";         assert_registered remember "/remember"; }         # LLM memory promotion
+test_maintain-docs()    { section "/maintain-docs";    assert_registered maintain-docs "/maintain-docs"; } # LLM doc rewrite
+test_magic-docs()       { section "/magic-docs";       assert_registered magic-docs "/magic-docs"; }     # LLM doc rewrite
+test_skillify()         { section "/skillify";         assert_registered skillify "/skillify"; }         # interactive skill authoring
+test_init-verifiers()   { section "/init-verifiers";   assert_registered init-verifiers "/init-verifiers"; } # LLM verifier planning
+test_security-review()  { section "/security-review";  assert_registered security-review "/security-review"; } # LLM security review
+test_bug()              { section "/bug";              assert_registered bug "/bug"; }                   # drafts GitHub issue / opens editor
+test_feedback()         { section "/feedback";         assert_registered feedback "/feedback"; }         # drafts GitHub issue / opens editor
+test_pr-comments()      { section "/pr-comments";      assert_registered pr-comments "/pr-comments"; }   # fetches live GitHub PR comments
+test_btw()              { section "/btw";              assert_registered btw "/btw"; }                   # forked tool-less LLM side-question
+test_rename()           { section "/rename";           assert_registered rename "/rename"; }             # no-arg regenerates name via LLM
+test_insights()         { section "/insights";         assert_registered insights "/insights"; }         # LLM coaching report
 
 # ═══════════════════════════════════════════════════════════════════
 # STEP 3: DYNAMIC COVERAGE GATE

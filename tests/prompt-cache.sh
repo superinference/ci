@@ -26,7 +26,10 @@ AMI_TIMEOUT="${AMI_TIMEOUT:-180}"
 # Providers with native prompt caching that MUST serve cache reads. anthropic-vertex
 # is intentionally included: it is cache-capable, so the probe runs and (today)
 # FAILS, surfacing the broken-read bug rather than hiding it.
-CACHE_CAPABLE=(anthropic anthropic-vertex openai azure-openai google google-vertex deepseek)
+# azure-foundry is included on the same terms: AMI reaches it over the
+# OpenAI-compatible endpoint, where cache reads for its default (Claude) models
+# are unverified, so a keyed run has to show them.
+CACHE_CAPABLE=(anthropic anthropic-vertex openai azure-openai azure-foundry google google-vertex deepseek)
 # Providers that do not offer (or do not report) prompt-cache reads — acknowledged,
 # so the coverage gate passes without a live probe.
 NO_CACHE=(groq mistral xai togetherai cohere fireworks perplexity deepinfra cerebras nvidia alibaba amazon-bedrock openrouter huggingface luma)

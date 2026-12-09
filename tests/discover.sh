@@ -19,9 +19,18 @@ DISC_OUTPUT_FORMATS=()
 
 AMI_BIN=$(command -v ${AMI%% *} 2>/dev/null || echo "")
 
-if [ -n $AMI ]; then
-  # Primary: --introspect returns the full manifest in one call
-  _raw=$(timeout 10 $AMI --introspect 2>/dev/null || true)
+if [ -n "$AMI" ]; then
+  # Primary: --introspect returns the full manifest in one call.
+  # Generous timeout: when $AMI is "node …/superinference.mjs" (local dev) under a
+  # parallel test sweep, cold node startup + bundle load can take well over 10s;
+  # timing out here silently drops to the stale hardcoded fallback below and makes
+  # discovery drift. 45s keeps the primary (authoritative) path reliable.
+  # Hermetic (clean env, HOME and project dir), like the introspect gates: what CI
+  # discovers must be what ships, never the caller's own skills/config.
+  _disc_home=$(mktemp -d); _disc_proj=$(mktemp -d)
+  _raw=$(cd "$_disc_proj" && timeout 45 env -i PATH="$PATH" HOME="$_disc_home" LANG=C.UTF-8 TERM=dumb \
+    SI_NO_SPLASH=1 NODE_NO_WARNINGS=1 $AMI --introspect 2>/dev/null || true)
+  rm -rf "$_disc_home" "$_disc_proj"
   if echo "$_raw" | jq -e '.version' >/dev/null 2>&1; then
     INTROSPECT_AVAILABLE=true
     INTROSPECT_JSON="$_raw"
@@ -63,15 +72,19 @@ if [ -n $AMI ]; then
 fi
 
 if [ "$INTROSPECT_AVAILABLE" = false ]; then
-  if [ -n $AMI ]; then
+  if [ -n "$AMI" ]; then
     AMI_VERSION=$($AMI --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' || echo "unknown")
   fi
 
+  # Last-resort fallback only (used when --introspect is entirely unavailable).
+  # Kept in sync with the manifest's provider set so a timeout here doesn't make
+  # downstream gates (e.g. prompt-cache classification) see phantom "stale" entries.
   DISC_PROVIDERS=(
     google groq openrouter mistral cerebras
     openai anthropic xai deepseek togetherai
     cohere fireworks perplexity deepinfra
     alibaba luma huggingface nvidia
+    azure-openai google-vertex anthropic-vertex amazon-bedrock
   )
 
   DISC_COMMANDS=(

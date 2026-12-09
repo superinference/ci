@@ -238,6 +238,136 @@
       "decoy",
       "mechanical"
     ],
+    "maxTurns": 14
+  },
+  "browser-automation": {
+    "mode": "invoke",
+    "prompt": "There is no network or browser in this environment, so do NOT launch anything. Using the browser-automation skill's tools, write out the exact sequence of browser tool calls you would make to open https://example.com/login, fill the username and password fields, submit the form, and confirm the result with a page snapshot.",
+    "indicators": [
+      "browser_navigate",
+      "browser_type",
+      "browser_click",
+      "snapshot"
+    ],
+    "maxTurns": 4
+  },
+  "debug": {
+    "mode": "invoke",
+    "prompt": "This session just printed `[ERROR] ENOENT: no such file or directory, open './config.json'` and then stopped doing anything. Diagnose it: look at the session debug log if one is available, explain in plain language what went wrong, and suggest a concrete fix.",
+    "indicators": [
+      "enoent",
+      "config.json",
+      "log",
+      "fix"
+    ],
+    "maxTurns": 8
+  },
+  "init-verifiers": {
+    "mode": "invoke",
+    "prompt": "In this empty directory, create a minimal Node.js CLI: a package.json whose bin `hello` points at hello.js, and hello.js that prints `hello`. Then scaffold a functional-verifier skill for this project. Do not ask me questions; choose sensible defaults (it is a CLI, verify it through the shell, no auth).",
+    "indicators": [
+      "skill.md",
+      "verifier",
+      "cli",
+      "hello"
+    ],
+    "maxTurns": 12
+  },
+  "keybindings-help": {
+    "mode": "invoke",
+    "prompt": "In AMI, how do I rebind the submit key to ctrl+enter and disable ctrl+l? Show the exact keybindings.json content I should write and where that file lives.",
+    "indicators": [
+      "keybindings.json",
+      "ctrl+enter",
+      "ctrl+l"
+    ],
+    "maxTurns": 4
+  },
+  "maintain-docs": {
+    "mode": "invoke",
+    "prompt": "Create app.py containing `def greet(name):\n    return f'hi {name}'` and a README.md that wrongly says greet() takes no arguments. Then maintain the docs so README.md reflects the current code, and report what you changed.",
+    "indicators": [
+      "readme",
+      "greet",
+      "name",
+      "updated"
+    ],
     "maxTurns": 10
+  },
+  "remember": {
+    "mode": "invoke",
+    "prompt": "Review the auto-memory landscape for this project (it may be empty) and propose which entries, if any, should be promoted to AGENTS.md. Do not apply any changes; only report your proposals.",
+    "indicators": [
+      "agents.md",
+      "memory",
+      "propos"
+    ],
+    "maxTurns": 6
+  },
+  "security-review": {
+    "mode": "invoke",
+    "prompt": "Run `git init` here, commit an empty app.py, then change app.py (leave it uncommitted) to:\n\n```python\nimport os\ndef run(cmd):\n    os.system('ls ' + cmd)\n```\n\nNow run the security review on the pending changes and report the findings.",
+    "indicators": [
+      "command injection",
+      "os.system",
+      "injection",
+      "cmd"
+    ],
+    "maxTurns": 12
+  },
+  "simplify": {
+    "mode": "invoke",
+    "prompt": "Run `git init` here, commit util.py containing `def add(a, b):\n    return a + b`, then append (uncommitted) a second function `def add_numbers(x, y):\n    result = x + y\n    return result` that duplicates it. Simplify the pending change and summarize what you fixed.",
+    "indicators": [
+      "duplicate",
+      "add",
+      "reuse",
+      "fixed"
+    ],
+    "maxTurns": 12
+  },
+  "skillify": {
+    "mode": "invoke",
+    "prompt": "Before every commit in this project we run `npm test` and then `npm run lint`, and stop if either fails. Turn that repeatable process into a reusable SKILL.md at ./skills/precommit/SKILL.md. Do not ask me questions; use sensible defaults.",
+    "indicators": [
+      "skill.md",
+      "npm test",
+      "lint",
+      "precommit"
+    ],
+    "maxTurns": 10
+  },
+  "stuck": {
+    "mode": "invoke",
+    "prompt": "Another AMI session on this machine seems frozen. Diagnose it: list the other AMI processes and interpret their state. If there are none, say so.",
+    "indicators": [
+      "process",
+      "session",
+      "cpu",
+      "no other"
+    ],
+    "maxTurns": 6
+  },
+  "update-config": {
+    "mode": "invoke",
+    "prompt": "For this project, allow the bash command `npm test` to run without prompting, and set the environment variable NODE_ENV=test for AMI. Show the exact config change and which file it goes in.",
+    "indicators": [
+      "npm test",
+      "node_env",
+      "allow",
+      "config"
+    ],
+    "maxTurns": 6
+  },
+  "verify": {
+    "mode": "invoke",
+    "prompt": "Create hello.sh that prints `hello world` and make it executable. Then verify the change by actually running it, and report the observed output and exit code.",
+    "indicators": [
+      "hello world",
+      "exit code",
+      "hello.sh",
+      "verified"
+    ],
+    "maxTurns": 8
   }
 }

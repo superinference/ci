@@ -10,6 +10,23 @@ echo "$(bold 'Config Validation Tests')"
 echo "$(dim "Date: $(date -u +%Y-%m-%dT%H:%M:%SZ)")"
 echo ""
 
+# Capture the provider manifest once so the known-provider allowlists are
+# DISCOVERY-DRIVEN (from `ami --introspect .providers[].id`) rather than a
+# hardcoded string that silently drifts as the agent gains providers
+# (azure-openai, google-vertex, anthropic-vertex, amazon-bedrock, …).
+# `ami` ships a `.id` per provider; we add a few local-only aliases that the
+# manifest legitimately omits (ollama = local, together/github = aliases).
+# If introspect is unavailable (offline/keyless), fall back to the static list.
+INTRO_JSON=$($AMI --introspect 2>/dev/null || true)
+MANIFEST_PROVIDERS=$(echo "$INTRO_JSON" | jq -r '.providers[]?.id // empty' 2>/dev/null | sort -u | tr '\n' ' ' || true)
+LOCAL_ALIAS_PROVIDERS="ollama together github"
+STATIC_KNOWN_PROVIDERS="google groq openrouter cerebras mistral huggingface deepseek xai togetherai together ollama openai anthropic github luma cohere fireworks perplexity deepinfra alibaba nvidia azure-openai google-vertex anthropic-vertex amazon-bedrock vertex bedrock"
+if [ -n "$MANIFEST_PROVIDERS" ]; then
+  DISCOVERED_PROVIDERS="$MANIFEST_PROVIDERS $LOCAL_ALIAS_PROVIDERS"
+else
+  DISCOVERED_PROVIDERS="$STATIC_KNOWN_PROVIDERS"
+fi
+
 # ═══════════════════════════════════════════════════════════════════
 # SECTION 1: Config Source Available
 # ═══════════════════════════════════════════════════════════════════
@@ -102,12 +119,22 @@ REF_MODEL=$(frito_jq -r '.referenceModel')
 [ -n "$REF_PROVIDER" ] && [ "$REF_PROVIDER" != "null" ] && pass "ref: provider set ($REF_PROVIDER)" || fail "ref: provider set"
 [ -n "$REF_MODEL" ] && [ "$REF_MODEL" != "null" ] && pass "ref: model set ($REF_MODEL)" || fail "ref: model set"
 
-KNOWN_REF_PROVIDERS="openai anthropic google groq mistral cerebras openrouter"
-echo "$KNOWN_REF_PROVIDERS" | grep -qw "$REF_PROVIDER" && pass "ref: provider is known" || fail "ref: provider is known" "$REF_PROVIDER"
+# Reference provider must be one the agent actually supports (discovered set).
+echo "$DISCOVERED_PROVIDERS" | grep -qw "$REF_PROVIDER" && pass "ref: provider is known ($REF_PROVIDER)" || fail "ref: provider is known" "$REF_PROVIDER"
 
-if [ "$REF_PROVIDER" = "openai" ]; then
-  KNOWN_OPENAI="gpt-4o gpt-4o-mini gpt-4-turbo o1 o1-mini o3-mini o4-mini"
-  echo "$KNOWN_OPENAI" | grep -qw "$REF_MODEL" && pass "ref: known openai model ($REF_MODEL)" || skip "ref: known openai model" "$REF_MODEL"
+# The reference model must be one the agent actually advertises for the reference
+# provider — validated against the manifest (`ami --introspect
+# .providers[].models`), not a hardcoded list. Pass/fail, auto-sensed. Only skip if
+# the manifest exposes no model list for that provider (nothing to validate against).
+REF_PROVIDER_MODELS=$(echo "$INTRO_JSON" | jq -r --arg id "$REF_PROVIDER" '.providers[]? | select(.id==$id) | .models[]?' 2>/dev/null || true)
+if [ -n "$REF_PROVIDER_MODELS" ]; then
+  if echo "$REF_PROVIDER_MODELS" | grep -qx "$REF_MODEL"; then
+    pass "ref: model advertised by $REF_PROVIDER ($REF_MODEL)"
+  else
+    fail "ref: model advertised by $REF_PROVIDER" "$REF_MODEL not in manifest models"
+  fi
+else
+  skip "ref: model advertised by $REF_PROVIDER" "manifest exposes no model list for $REF_PROVIDER"
 fi
 
 # ═══════════════════════════════════════════════════════════════════
@@ -126,13 +153,11 @@ section "Provider Entries"
 PROVIDER_COUNT=$(frito_jq '.providers | keys | length')
 [ "$PROVIDER_COUNT" -gt 0 ] && pass "providers: $PROVIDER_COUNT configured" || fail "providers: none configured"
 
-KNOWN_PROVIDERS="google groq openrouter cerebras mistral huggingface deepseek xai togetherai together ollama openai anthropic github luma cohere fireworks perplexity deepinfra alibaba nvidia"
-
 for pid in $(frito_jq -r '.providers | keys[]' 2>/dev/null); do
   echo ""
   echo "  $(dim "▸ Provider: $pid")"
 
-  echo "$KNOWN_PROVIDERS" | grep -qw "$pid" && pass "$pid: known provider ID" || fail "$pid: known provider ID"
+  echo "$DISCOVERED_PROVIDERS" | grep -qw "$pid" && pass "$pid: known provider ID" || fail "$pid: known provider ID"
 
   for sub in "keys" "model" "tier"; do
     if frito_jq -e ".providers.$pid | has(\"$sub\")" >/dev/null 2>&1; then
@@ -173,31 +198,42 @@ for pid in $(frito_jq -r '.providers | keys[]' 2>/dev/null); do
     fail "$pid: tier valid" "got: $TIER_VAL"
   fi
 
-  case "$pid" in
-    google)
-      FIRST_KEY=$(frito_jq -r ".providers.$pid.keys[0]" 2>/dev/null || echo "")
-      if echo "$FIRST_KEY" | grep -qE "^(AIzaSy|AQ\.)"; then
-        pass "$pid: key format matches (AIzaSy/AQ.)"
+  # AUTO-SENSED key-format validation. The expected key prefix(es) come from the
+  # agent's manifest (`ami --introspect .providers[].keyPrefixes`) — nothing is
+  # hardcoded. A configured REAL key must validate (pass/fail). A placeholder/empty
+  # key means we simply don't have that provider's key → skip (the allowed
+  # provider-specific, expensive case — can't validate a key we don't have).
+  FIRST_KEY=$(frito_jq -r ".providers.$pid.keys[0] // empty" 2>/dev/null || echo "")
+  if [ -z "$FIRST_KEY" ] || [ "$FIRST_KEY" = "null" ] || echo "$FIRST_KEY" | grep -q "^YOUR_"; then
+    skip "$pid: key format" "no key configured (provider-specific)"
+  else
+    PREFIXES=$(echo "$INTRO_JSON" | jq -r --arg id "$pid" '.providers[]? | select(.id==$id) | .keyPrefixes[]?' 2>/dev/null || true)
+    if [ -z "$PREFIXES" ]; then
+      # Provider advertises no distinctive prefix → generic sanity: a real key is a
+      # reasonably-long token with no whitespace.
+      if [ "${#FIRST_KEY}" -ge 16 ] && ! echo "$FIRST_KEY" | grep -q '[[:space:]]'; then
+        pass "$pid: key format (generic, len ${#FIRST_KEY})"
       else
-        skip "$pid: key format" "prefix: ${FIRST_KEY:0:6}"
+        fail "$pid: key format" "len ${#FIRST_KEY} or contains whitespace"
       fi
-      ;;
-    groq)
-      FIRST_KEY=$(frito_jq -r ".providers.$pid.keys[0]" 2>/dev/null || echo "")
-      echo "$FIRST_KEY" | grep -q "^gsk_" && pass "$pid: key format (gsk_)" || skip "$pid: key format" "${FIRST_KEY:0:6}"
-      ;;
-    openrouter)
-      FIRST_KEY=$(frito_jq -r ".providers.$pid.keys[0]" 2>/dev/null || echo "")
-      echo "$FIRST_KEY" | grep -q "^sk-or-" && pass "$pid: key format (sk-or-)" || skip "$pid: key format" "${FIRST_KEY:0:8}"
-      ;;
-    cerebras)
-      FIRST_KEY=$(frito_jq -r ".providers.$pid.keys[0]" 2>/dev/null || echo "")
-      echo "$FIRST_KEY" | grep -q "^csk-" && pass "$pid: key format (csk-)" || skip "$pid: key format" "${FIRST_KEY:0:6}"
-      ;;
-    *)
-      skip "$pid: key format" "no format rule defined"
-      ;;
-  esac
+    else
+      MATCHED=0
+      while IFS= read -r p; do
+        [ -n "$p" ] && echo "$FIRST_KEY" | grep -q "^$p" && MATCHED=1
+      done <<< "$PREFIXES"
+      if [ "$MATCHED" = "1" ]; then
+        pass "$pid: key format matches manifest prefix ($(echo "$PREFIXES" | tr '\n' '|' | sed 's/|$//'))"
+      elif [ "${#FIRST_KEY}" -ge 16 ] && ! echo "$FIRST_KEY" | grep -q '[[:space:]]'; then
+        # The manifest keyPrefixes list is a best-effort hint and can be incomplete
+        # (e.g. google also issues AQ.* keys, not just AIzaSy). A real, plausible key
+        # (long, no whitespace) that doesn't match a listed prefix should still PASS
+        # via the generic sanity check rather than fail on an incomplete prefix list.
+        pass "$pid: key format (generic, len ${#FIRST_KEY}; prefix not in manifest list)"
+      else
+        fail "$pid: key format" "key ${FIRST_KEY:0:6}… not a plausible key (len ${#FIRST_KEY}/whitespace)"
+      fi
+    fi
+  fi
 done
 
 # ═══════════════════════════════════════════════════════════════════

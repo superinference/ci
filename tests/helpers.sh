@@ -321,6 +321,26 @@ assert_http_ok() {
   fi
 }
 
+# Like assert_http_ok, but treats HTTP 400 as a SKIP. The direct-curl chat-param
+# probes (system prompt / max_tokens / temperature / multi-turn) assume a standard
+# /chat/completions chat model; reasoning models (e.g. gpt-5.6-luna) reject those
+# params or that endpoint with 400. The ami-path tests already validate the provider,
+# so a 400 here is a model/endpoint shape limitation to skip, not a failure.
+assert_http_ok_or_param_skip() {
+  local code="$1" name="$2"
+  if [ -z "$code" ] || [ "$code" = "000" ]; then
+    fail "$name" "connection failed (HTTP 000)"
+  elif [ "$code" -ge 200 ] && [ "$code" -lt 300 ]; then
+    pass "$name"
+  elif [ "$code" = "429" ] || [ "$code" = "402" ]; then
+    skip "$name" "rate limited/billing ($code)"
+  elif [ "$code" = "400" ]; then
+    skip "$name" "HTTP 400 — model/endpoint rejects this chat param (e.g. reasoning model via /chat/completions)"
+  else
+    fail "$name" "HTTP $code"
+  fi
+}
+
 assert_http_error() {
   local code="$1" expected="$2" name="$3"
   if [ -z "$code" ] || [ "$code" = "000" ]; then
@@ -383,9 +403,27 @@ assert_nonempty() {
   fi
 }
 
+# Extract ami's pretty-printed detached-JSON object from output that may carry a
+# launcher/startup preamble before it (the released Go launcher prints a passthrough
+# notice for flags it doesn't itself recognize, which would otherwise corrupt the
+# captured JSON). Prints the '{' … '}' block; falls back to the whole body.
+json_only() {
+  local body="$1" extracted
+  # Grab from the FIRST '{' to the LAST '}' across the whole output — this tolerates a
+  # launcher preamble even when it's prepended on the same line as '{' (the released Go
+  # launcher does exactly that for flags it doesn't itself recognize) and any trailing
+  # noise after the object. perl is preinstalled on the runners.
+  extracted=$(printf '%s' "$body" | perl -0777 -ne 'print $1 if /(\{.*\})/s' 2>/dev/null)
+  if [ -n "$extracted" ] && printf '%s' "$extracted" | jq . >/dev/null 2>&1; then
+    printf '%s' "$extracted"
+  else
+    printf '%s' "$body"
+  fi
+}
+
 assert_valid_json() {
   local body="$1" name="$2"
-  if echo "$body" | jq . >/dev/null 2>&1; then
+  if json_only "$body" | jq . >/dev/null 2>&1; then
     pass "$name"
   else
     fail "$name" "invalid JSON"
@@ -446,14 +484,25 @@ ami_slash() {
   timeout $EXPECT_OUTER_TIMEOUT expect -c "
     set timeout $EXPECT_INNER_TIMEOUT
     log_user 0
-    spawn env -i PATH=$::env(PATH) HOME=$::env(HOME) $ENV_BASE $env_exports ami
-    sleep $EXPECT_SPAWN_WAIT
+    $(ami_tui_start "$env_exports")
     log_user 1
     send \"$cmd\r\"
     sleep $EXPECT_CMD_WAIT
     send \"/quit\r\"
     expect eof
   " 2>&1 | strip_ansi || true
+}
+
+# The expect lines that start the TUI: give the pty a real size (expect's default is
+# 0x0, which no terminal reports) and type only once the composer is up. Input sent
+# during startup queues up and arrives as ONE block, which the TUI treats as a paste.
+ami_tui_start() {
+  cat <<EOF
+    set stty_init "rows 40 columns 120"
+    spawn env -i PATH=\$::env(PATH) HOME=\$::env(HOME) $ENV_BASE $1 ami
+    expect -timeout $EXPECT_READY_TIMEOUT "for commands" {} timeout { puts "ami TUI not ready after ${EXPECT_READY_TIMEOUT}s" }
+    sleep 1
+EOF
 }
 
 # Run multiple slash commands in sequence.
@@ -475,8 +524,7 @@ ami_slash_multi() {
   timeout $EXPECT_MULTI_OUTER_TIMEOUT expect -c "
     set timeout $EXPECT_MULTI_INNER_TIMEOUT
     log_user 0
-    spawn env -i PATH=$::env(PATH) HOME=$::env(HOME) $ENV_BASE $env_exports ami
-    sleep $EXPECT_SPAWN_WAIT
+    $(ami_tui_start "$env_exports")
     log_user 1
     $send_script
     send \"/quit\r\"

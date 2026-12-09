@@ -1,14 +1,13 @@
 name: FRITO Complete Test Suite
 
 on:
-  push:
   workflow_dispatch:
   schedule:
-    - cron: '17 4 * * 1'
+    - cron: '17 4 * * *'   # daily (public repo — free GitHub-hosted minutes)
 
 jobs:
   install:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -18,7 +17,7 @@ jobs:
 
       - name: Install ami
         run: |
-          curl -fsSL https://www.superinference.org/install.sh | bash
+          bash tests/ci-install.sh --fresh
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
       - name: Verify ami
@@ -32,7 +31,7 @@ jobs:
           bash tests/install.sh
 
   security:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: install
     timeout-minutes: 10
     steps:
@@ -47,7 +46,7 @@ jobs:
         run: bash tests/security.sh
 
   config:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: install
     timeout-minutes: 10
     steps:
@@ -62,7 +61,7 @@ jobs:
         run: bash tests/config.sh
 
   cli:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: install
     timeout-minutes: 15
     steps:
@@ -73,7 +72,7 @@ jobs:
 
       - name: Install ami
         run: |
-          curl -fsSL https://www.superinference.org/install.sh | bash
+          bash tests/ci-install.sh
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
       - name: "Suite: CLI Flags & Auto-Detection"
@@ -84,7 +83,7 @@ jobs:
           bash tests/cli.sh
 
   providers:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: install
     timeout-minutes: 30
     steps:
@@ -95,41 +94,19 @@ jobs:
 
       - name: Install ami
         run: |
-          curl -fsSL https://www.superinference.org/install.sh | bash
+          bash tests/ci-install.sh
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
-      - name: "Suite: Provider Tests (original)"
+      - name: "Suite: Provider Tests (all providers, dynamic discovery)"
         env:
           FRITO_JSON: ${{ secrets.AMI_FRITO }}
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           bash tests/providers.sh
 
-  providers-all:
-    runs-on: ubuntu-latest
-    needs: install
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y jq
-
-      - name: Install ami
-        run: |
-          curl -fsSL https://www.superinference.org/install.sh | bash
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
-
-      - name: "Suite: All Providers (18 providers, dynamic discovery)"
-        env:
-          FRITO_JSON: ${{ secrets.AMI_FRITO }}
-        run: |
-          export PATH="$HOME/.local/bin:$PATH"
-          bash tests/providers-all.sh
-
   slash-commands:
     name: slash-commands (${{ matrix.shard }}/10)
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: install
     timeout-minutes: 15
     strategy:
@@ -144,7 +121,7 @@ jobs:
 
       - name: Install ami
         run: |
-          curl -fsSL https://www.superinference.org/install.sh | bash
+          bash tests/ci-install.sh
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
       - name: "Suite: Slash Commands (shard ${{ matrix.shard }}/10)"
@@ -157,7 +134,7 @@ jobs:
           bash tests/slash-commands.sh
 
   provider-sdk-parity:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: install
     timeout-minutes: 20
     steps:
@@ -168,7 +145,7 @@ jobs:
 
       - name: Install ami
         run: |
-          curl -fsSL https://www.superinference.org/install.sh | bash
+          bash tests/ci-install.sh
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
       - name: "Suite: Provider ↔ Vercel SDK Parity Gate"
@@ -179,7 +156,7 @@ jobs:
           bash tests/provider-sdk-parity.sh
 
   openrouter-zdr:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: install
     timeout-minutes: 15
     steps:
@@ -190,7 +167,7 @@ jobs:
 
       - name: Install ami
         run: |
-          curl -fsSL https://www.superinference.org/install.sh | bash
+          bash tests/ci-install.sh
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
       - name: "Suite: OpenRouter ZDR (zdr vs non-zdr, live)"
@@ -202,7 +179,7 @@ jobs:
 
   pentest-skill:
     name: pentest-skill (Kali MCP container)
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: install
     timeout-minutes: 30
     steps:
@@ -213,7 +190,7 @@ jobs:
 
       - name: Install ami
         run: |
-          curl -fsSL https://www.superinference.org/install.sh | bash
+          bash tests/ci-install.sh
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
       - name: Pre-pull Kali MCP image
@@ -227,7 +204,7 @@ jobs:
           bash tests/pentest-mcp.sh
 
   agent-features:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: install
     timeout-minutes: 30
     steps:
@@ -238,7 +215,7 @@ jobs:
 
       - name: Install ami
         run: |
-          curl -fsSL https://www.superinference.org/install.sh | bash
+          bash tests/ci-install.sh
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
       - name: "Suite: Agent Features (tools, sessions, permissions)"
@@ -250,7 +227,7 @@ jobs:
 
   skills:
     name: skills (real run per native skill + coverage gate)
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: install
     timeout-minutes: 45
     steps:
@@ -261,7 +238,7 @@ jobs:
 
       - name: Install ami
         run: |
-          curl -fsSL https://www.superinference.org/install.sh | bash
+          bash tests/ci-install.sh
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
       # Every wired skill (ami --introspect .skills[]) must have a real-run spec
@@ -274,9 +251,34 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           bash tests/skills.sh
 
+  plugins:
+    name: plugins (user-authored plugin catalog install, end to end)
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    needs: install
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y jq
+
+      - name: Install ami
+        run: |
+          bash tests/ci-install.sh
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      # No live model provider needed: a local mock OpenAI-compatible server
+      # drives the real engine turns deterministically. Every entry in
+      # github.com/superinference/plugins' marketplace.json must install
+      # cleanly (dynamic coverage gate) and a plugin TOML command's expanded
+      # prompt must actually reach a real turn (the regression this suite
+      # exists to catch — see ui's detached-runner-init-engine.ts).
+      - name: "Suite: Plugins (install the real catalog, no API key needed)"
+        run: bash tests/plugins.sh
+
   prompt-cache:
     name: prompt-cache (per-provider input cache + classification gate)
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: install
     timeout-minutes: 30
     steps:
@@ -287,7 +289,7 @@ jobs:
 
       - name: Install ami
         run: |
-          curl -fsSL https://www.superinference.org/install.sh | bash
+          bash tests/ci-install.sh
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
       # Every supported provider must be classified cache-capable or no-cache (a
@@ -303,7 +305,7 @@ jobs:
 
   swebench:
     name: swebench (real-instance pass@1 via official SWE-bench-Live)
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: install
     timeout-minutes: 50
     steps:
@@ -314,7 +316,7 @@ jobs:
 
       - name: Install ami
         run: |
-          curl -fsSL https://www.superinference.org/install.sh | bash
+          bash tests/ci-install.sh
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
       # Runs the swebench stance on a REAL SWE-bench-Live instance (Python, lite
@@ -332,7 +334,7 @@ jobs:
 
   paste:
     name: paste (large-paste chip — interactive TUI via expect)
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: install
     timeout-minutes: 15
     steps:
@@ -343,7 +345,7 @@ jobs:
 
       - name: Install ami
         run: |
-          curl -fsSL https://www.superinference.org/install.sh | bash
+          bash tests/ci-install.sh
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
       # Pastes a >10k block into the real TUI over a PTY and asserts it collapses
@@ -357,7 +359,7 @@ jobs:
 
   mcp-2025:
     name: mcp-2025 (MCP 2025-06-18 client capabilities)
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: install
     timeout-minutes: 15
     steps:
@@ -368,7 +370,7 @@ jobs:
 
       - name: Install ami
         run: |
-          curl -fsSL https://www.superinference.org/install.sh | bash
+          bash tests/ci-install.sh
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
       # Drives detached ami against a local stdio MCP fixture + a local mock
@@ -381,3 +383,145 @@ jobs:
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           bash tests/mcp-2025.sh
+
+  introspect-coverage:
+    name: introspect-coverage (total dimension/feature completeness gate — keyless)
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    needs: install
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y jq
+      - name: Install ami
+        run: |
+          bash tests/ci-install.sh
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+      # Diffs `ami --introspect` against the checked-in baseline: a new dimension,
+      # a new item in any list dim, or a new object field FAILs until acknowledged
+      # (tests/introspect-coverage.sh --update) + tested. A binary that LAGS the
+      # baseline (older release) skips those dims rather than failing.
+      - name: "Suite: Introspection Completeness Gate"
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          bash tests/introspect-coverage.sh
+
+  introspect-behavior:
+    name: introspect-behavior (behavioral test for every dimension/feature — keyless)
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    needs: install
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y jq
+      - name: Install ami
+        run: |
+          bash tests/ci-install.sh
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+      # Every dimension in `ami --introspect` must have a behave__<dim> handler and
+      # every item/field must be reported as behaviorally tested or documented
+      # untestable (with a white-box pointer). A new dimension without a handler or
+      # an unreported item FAILs. Keyless (introspect consistency + env toggles +
+      # CLI-value acceptance); no provider key.
+      - name: "Suite: Introspection Behavioral Coverage"
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          bash tests/introspect-behavior.sh
+
+  introspect-docs:
+    name: introspect-docs (docs generatable from --introspect; every feature introspectable + documented — keyless)
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    needs: install
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y jq
+      - name: Install ami
+        run: |
+          bash tests/ci-install.sh
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+      # Generates ami's full reference from `ami --introspect` and FAILs if: a
+      # dimension renders no doc content, a structured item lacks a description
+      # (not in the tracked backlog), or a --help feature is not introspectable
+      # (not in the manifest). Everything must be introspectable AND documented.
+      - name: "Suite: Documentation Generatability Gate"
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          bash tests/introspect-docs.sh
+
+  impeccable:
+    name: impeccable (plugin install — marketplace CLI + interactive PTY, discovery, detector)
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    needs: install
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        # expect drives the interactive /plugin marketplace add → install flow over a PTY
+        run: sudo apt-get update && sudo apt-get install -y jq expect
+
+      # node/npx power the deterministic detector gate (`npx impeccable detect`).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+
+      - name: Install ami
+        run: |
+          bash tests/ci-install.sh
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      # Validates AMI consumes the Impeccable design plugin the way Claude Code does
+      # against the RELEASED binary: deterministic Rust detector gate (no key),
+      # skill-copy discovery via --introspect (no key), and the 1:1 non-interactive
+      # `ami plugin marketplace add → ami plugin install` flow with on-disk effect
+      # assertions, plus a live --skill run when a provider key is available. The
+      # plugin-CLI flow is capability-gated: it SKIPs on releases predating the
+      # `ami plugin` subcommand and engages automatically once that release ships.
+      - name: "Suite: Impeccable Plugin (marketplace install, discovery, detector)"
+        env:
+          FRITO_JSON: ${{ secrets.AMI_FRITO }}
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          bash tests/impeccable.sh
+
+  gentle-ai:
+    name: gentle-ai (install --agent ami → AMI consumption, keyless write + introspect gate)
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    needs: install
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y jq git
+
+      # Go builds the gentle-ai configurator from source (upstream, by default; the
+      # suite SKIPs cleanly until that upstream project ships an `ami` agent adapter).
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+
+      - name: Install ami
+        run: |
+          bash tests/ci-install.sh
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      # Validates that Gentle-AI can configure AMI as a first-class agent and that
+      # AMI consumes the result: build gentle-ai, `gentle-ai install --agent ami`
+      # into a sandbox HOME, assert the ~/.ami write contract (deterministic, no
+      # key), then assert `ami --introspect` discovers the installed skills — a
+      # dual-probe auto-detects AMI's managed root, so the consumption gate engages
+      # once the ~/.ami release ships and SKIPs cleanly before. Live --skill run
+      # engages when a provider key is available.
+      - name: "Suite: Gentle-AI (install --agent ami → AMI consumes ~/.ami skills)"
+        env:
+          FRITO_JSON: ${{ secrets.AMI_FRITO }}
+          # No GENTLE_AI_REPO override: clones upstream (tests/gentle-ai.sh's own
+          # default), so the suite SKIPs cleanly until that project ships an `ami`
+          # agent adapter and engages automatically once it does.
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          bash tests/gentle-ai.sh

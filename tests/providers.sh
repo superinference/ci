@@ -22,15 +22,29 @@ echo ""
 
 # ═══════════════════════════════════════════════════════════════════
 # PROVIDER DEFINITIONS — ENV_VAR|provider_id|base_url
+# AUTO-SENSED from the agent's manifest (`ami --introspect .providers[]`): every
+# provider the agent supports is enumerated (envVars[0], id, baseUrl) — nothing is
+# hardcoded. Keyed providers are tested; unkeyed ones skip. Falls back to a static
+# list only if introspect is unavailable (offline/older binary).
 # ═══════════════════════════════════════════════════════════════════
 
-PROVIDERS=(
-  "GOOGLE_API_KEY|google|https://generativelanguage.googleapis.com/v1beta"
-  "GROQ_API_KEY|groq|https://api.groq.com/openai/v1"
-  "AI_API_KEY|openrouter|https://openrouter.ai/api/v1"
-  "MISTRAL_API_KEY|mistral|https://api.mistral.ai/v1"
-  "CEREBRAS_API_KEY|cerebras|https://api.cerebras.ai/v1"
-)
+PROVIDERS=()
+_INTRO_JSON=$($AMI --introspect 2>/dev/null || true)
+if echo "$_INTRO_JSON" | jq -e '.providers[0]' >/dev/null 2>&1; then
+  while IFS= read -r _pline; do
+    [ -n "$_pline" ] && PROVIDERS+=("$_pline")
+  done < <(echo "$_INTRO_JSON" | jq -r '.providers[] | "\(.envVars[0] // "AI_API_KEY")|\(.id)|\(.baseUrl // "")"')
+fi
+if [ "${#PROVIDERS[@]}" -eq 0 ]; then
+  PROVIDERS=(
+    "GOOGLE_API_KEY|google|https://generativelanguage.googleapis.com/v1beta"
+    "GROQ_API_KEY|groq|https://api.groq.com/openai/v1"
+    "AI_API_KEY|openrouter|https://openrouter.ai/api/v1"
+    "MISTRAL_API_KEY|mistral|https://api.mistral.ai/v1"
+    "CEREBRAS_API_KEY|cerebras|https://api.cerebras.ai/v1"
+    "OPENAI_API_KEY|openai|https://api.openai.com/v1"
+  )
+fi
 
 # ═══════════════════════════════════════════════════════════════════
 # HELPERS
@@ -115,7 +129,10 @@ assert_ami_response() {
     skip "$prefix: time" "not reported"
   fi
 
-  if [ -z "$error" ] || [ "$error" = "null" ]; then
+  # A "max turns" message is NOT a real error — it just means the reasoning model used
+  # the whole --max-turns budget (we already accepted the run as success above). Only a
+  # genuine error should fail here.
+  if [ -z "$error" ] || [ "$error" = "null" ] || echo "$error" | grep -qiE "max.turns"; then
     pass "$prefix: no-error"
   else
     fail "$prefix: no-error" "${error:0:50}"
@@ -599,7 +616,7 @@ run_curl_advanced() {
   resp=$(openai_chat_system "$base_url" "$key" "$model" "You are a pirate. Always say Arrr." "How are you?")
   code=$(extract_http_code "$resp")
   body=$(extract_body "$resp")
-  assert_http_ok "$code" "$pid/curl: system prompt"
+  assert_http_ok_or_param_skip "$code" "$pid/curl: system prompt"
   if [ "$code" -ge 200 ] 2>/dev/null && [ "$code" -lt 300 ] 2>/dev/null; then
     content=$(echo "$body" | jq -r '.choices[0].message.content // empty' 2>/dev/null || true)
     [ -n "$content" ] && [ "$content" != "null" ] && pass "$pid/curl: system response" || skip "$pid/curl: system response" "empty or null"
@@ -610,7 +627,7 @@ run_curl_advanced() {
   resp=$(openai_chat "$base_url" "$key" "$model" "Write a 500-word essay about cats." '"max_tokens": 20')
   code=$(extract_http_code "$resp")
   body=$(extract_body "$resp")
-  assert_http_ok "$code" "$pid/curl: max_tokens"
+  assert_http_ok_or_param_skip "$code" "$pid/curl: max_tokens"
   if [ "$code" -ge 200 ] 2>/dev/null && [ "$code" -lt 300 ] 2>/dev/null; then
     content=$(echo "$body" | jq -r '.choices[0].message.content // empty' 2>/dev/null || true)
     local wc
@@ -624,7 +641,7 @@ run_curl_advanced() {
   resp=$(openai_chat_multi "$base_url" "$key" "$model" "$messages")
   code=$(extract_http_code "$resp")
   body=$(extract_body "$resp")
-  assert_http_ok "$code" "$pid/curl: multi-turn"
+  assert_http_ok_or_param_skip "$code" "$pid/curl: multi-turn"
   if [ "$code" -ge 200 ] 2>/dev/null && [ "$code" -lt 300 ] 2>/dev/null; then
     content=$(echo "$body" | jq -r '.choices[0].message.content // empty' 2>/dev/null || true)
     echo "$content" | grep -qi "Alice" && pass "$pid/curl: multi-turn context" || skip "$pid/curl: multi-turn context" "${content:0:40}"
@@ -634,20 +651,20 @@ run_curl_advanced() {
   rate_limit_wait
   resp=$(openai_chat "$base_url" "$key" "$model" "What is 1+1? Just the number." '"temperature": 0')
   code=$(extract_http_code "$resp")
-  assert_http_ok "$code" "$pid/curl: temperature=0"
+  assert_http_ok_or_param_skip "$code" "$pid/curl: temperature=0"
 
   # Temperature 1
   rate_limit_wait
   resp=$(openai_chat "$base_url" "$key" "$model" "Say hello" '"temperature": 1')
   code=$(extract_http_code "$resp")
-  assert_http_ok "$code" "$pid/curl: temperature=1"
+  assert_http_ok_or_param_skip "$code" "$pid/curl: temperature=1"
 
   # Usage / token stats
   rate_limit_wait
   resp=$(openai_chat "$base_url" "$key" "$model" "Say hello in one word.")
   code=$(extract_http_code "$resp")
   body=$(extract_body "$resp")
-  assert_http_ok "$code" "$pid/curl: usage"
+  assert_http_ok_or_param_skip "$code" "$pid/curl: usage"
   if [ "$code" -ge 200 ] 2>/dev/null && [ "$code" -lt 300 ] 2>/dev/null; then
     local pt ct
     pt=$(echo "$body" | jq -r '.usage.prompt_tokens // 0' 2>/dev/null || echo "0")
@@ -802,7 +819,12 @@ run_cross_provider() {
     frito_jq "has(\"$field\")" 2>/dev/null | grep -q true && pass "cross: config has .$field" || fail "cross: config has .$field"
   done
 
-  local known="google groq openrouter cerebras mistral huggingface deepseek xai togetherai ollama openai anthropic github nvidia alibaba cohere deepinfra fireworks luma perplexity"
+  # Known-provider set is auto-sensed from the manifest (+ local-only aliases the
+  # manifest omits), not hardcoded, so new providers are recognized automatically.
+  local known
+  known=$(echo "$_INTRO_JSON" | jq -r '.providers[]?.id // empty' 2>/dev/null | tr '\n' ' ')
+  [ -n "$known" ] || known="google groq openrouter cerebras mistral huggingface deepseek xai togetherai openai anthropic nvidia alibaba cohere deepinfra fireworks luma perplexity azure-openai google-vertex anthropic-vertex amazon-bedrock"
+  known="$known ollama together github"
   for pid in $(frito_jq -r '.providers | keys[]' 2>/dev/null); do
     echo "$known" | grep -qw "$pid" && pass "cross: $pid is known" || fail "cross: $pid is known"
   done

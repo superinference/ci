@@ -49,7 +49,7 @@ SDK_PROVIDERS=(
 
 # Providers that intentionally have NO dedicated SDK package.
 # They route through createOpenAI() with a custom base URL.
-COMPAT_PROVIDERS="perplexity nvidia openrouter luma azure-openai amazon-bedrock ollama ai-gateway"
+COMPAT_PROVIDERS="perplexity nvidia openrouter luma azure-openai azure-foundry amazon-bedrock ollama ai-gateway"
 
 # ═══════════════════════════════════════════════════════════════════
 # STEP 0: Cross-check SDK_PROVIDERS against package.json (if available)

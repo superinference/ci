@@ -27,18 +27,35 @@ pass "ami callable ($AMI)"
 
 # Probe each provider once; mark unavailable providers so we skip them
 # instead of hanging for 45s on every test.
+# ─── Auto-sensed provider metadata (NOTHING hardwired) ───────────────
+# Every per-provider fact (env var name, base URL, key prefix, model) is read from
+# the agent's own manifest: `ami --introspect .providers[]`. Add a provider to the
+# agent and these tests pick it up with no edits here.
+INTRO_JSON=$($AMI --introspect 2>/dev/null || true)
+prov_field() { # prov_field <id> <jq-expr-on-provider-object>
+  echo "$INTRO_JSON" | jq -r --arg id "$1" ".providers[]? | select(.id==\$id) | ($2) // empty" 2>/dev/null || true
+}
+prov_env()       { local v; v=$(prov_field "$1" '.envVars[0]'); [ -n "$v" ] && echo "$v" || echo AI_API_KEY; }
+prov_baseurl()   { prov_field "$1" '.baseUrl'; }
+prov_keyprefix() { prov_field "$1" '.keyPrefixes[0]'; }
+# base-match substring: the registrable label of the base-URL host, derived from the
+# URL itself (e.g. api.openai.com → "openai", …googleapis.com → "googleapis").
+prov_basematch() {
+  local url host
+  url=$(prov_baseurl "$1"); [ -z "$url" ] && { echo "$1"; return; }
+  host=$(echo "$url" | sed -E 's#^https?://##; s#/.*##')
+  echo "$host" | awk -F. '{ if (NF>=2) print $(NF-1); else print $0 }'
+}
+
+# Candidate providers = those CONFIGURED in frito with a usable (non-placeholder)
+# key — discovered dynamically, never hardcoded. Probe each once for reachability.
+CANDIDATE_PIDS=$(frito_jq -r '.providers | keys[]' 2>/dev/null || true)
 declare -A PROVIDER_LIVE
-for _pid in google groq openrouter mistral cerebras; do
+for _pid in $CANDIDATE_PIDS; do
   if has_key "$_pid"; then
     _k=$(get_key "$_pid")
     _m=$(get_model "$_pid")
-    _ev="AI_API_KEY"
-    case "$_pid" in
-      google) _ev="GOOGLE_API_KEY" ;;
-      groq)   _ev="GROQ_API_KEY" ;;
-      mistral) _ev="MISTRAL_API_KEY" ;;
-      cerebras) _ev="CEREBRAS_API_KEY" ;;
-    esac
+    _ev=$(prov_env "$_pid")
     _out=$(timeout $PROBE_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
       "${_ev}=${_k}" $AMI --model "$_m" --prompt "hi" 2>/dev/null) || true
     if [ -n "$_out" ] && echo "$_out" | jq -e '.ok == true' >/dev/null 2>&1; then
@@ -50,6 +67,14 @@ for _pid in google groq openrouter mistral cerebras; do
     PROVIDER_LIVE[$_pid]=0
   fi
 done
+
+# Live providers (auto-sensed) and a primary pick for generic capability tests.
+LIVE_PIDS=""
+for _p in $CANDIDATE_PIDS; do
+  [ "${PROVIDER_LIVE[$_p]:-0}" = "1" ] && LIVE_PIDS="$LIVE_PIDS $_p"
+done
+LIVE_PIDS=$(echo "$LIVE_PIDS" | xargs 2>/dev/null || true)
+PRIMARY_PID=$(echo "$LIVE_PIDS" | awk '{print $1}')
 
 # ═══════════════════════════════════════════════════════════════════
 # SECTION 1: --version flag
@@ -99,15 +124,11 @@ HELP_LINES=$(echo "$HELP_OUT" | wc -l | tr -d ' ')
 # ═══════════════════════════════════════════════════════════════════
 section "Flag: --prompt"
 
-for entry in "GOOGLE_API_KEY|google" "GROQ_API_KEY|groq" "AI_API_KEY|openrouter" "MISTRAL_API_KEY|mistral" "CEREBRAS_API_KEY|cerebras"; do
-  env_var=$(echo "$entry" | cut -d'|' -f1)
-  pid=$(echo "$entry" | cut -d'|' -f2)
-
-  if ! has_key "$pid" || [ "${PROVIDER_LIVE[$pid]:-0}" = "0" ]; then
-    skip "--prompt/$pid" "no key or provider unavailable"
-    continue
-  fi
-
+if [ -z "$LIVE_PIDS" ]; then
+  skip "--prompt" "no provider key available (provider-specific, expensive)"
+fi
+for pid in $LIVE_PIDS; do
+  env_var=$(prov_env "$pid")
   key=$(get_key "$pid")
   model=$(get_model "$pid")
 
@@ -167,25 +188,27 @@ done
 # ═══════════════════════════════════════════════════════════════════
 section "Flag: --model"
 
-if [ "${PROVIDER_LIVE[groq]:-0}" = "1" ]; then
-  key=$(get_key "groq")
-  pwait "groq"
+if [ -n "$PRIMARY_PID" ]; then
+  key=$(get_key "$PRIMARY_PID")
+  model=$(get_model "$PRIMARY_PID")
+  env_var=$(prov_env "$PRIMARY_PID")
+  pwait "$PRIMARY_PID"
 
   output=$(timeout $AMI_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
-    GROQ_API_KEY="$key" \
-    $AMI --model "llama-3.3-70b-versatile" --prompt "Say ok" 2>/dev/null) || true
+    "${env_var}=${key}" \
+    $AMI --model "$model" --prompt "Say ok" 2>/dev/null) || true
 
   if [ -z "$output" ]; then
-    skip "--model: explicit model" "timed out or empty"
+    skip "--model: explicit model" "$PRIMARY_PID timed out (transient)"
   else
     model_used=$(echo "$output" | jq -r '.model // empty' 2>/dev/null || true)
-    [ "$model_used" = "llama-3.3-70b-versatile" ] && pass "--model: explicit model used" || skip "--model: explicit model" "got: $model_used"
+    [ "$model_used" = "$model" ] && pass "--model: explicit model used ($model_used)" || fail "--model: explicit model" "expected $model, got: $model_used"
 
     ok=$(echo "$output" | jq -r '.ok' 2>/dev/null || echo "false")
-    [ "$ok" = "true" ] && pass "--model: explicit model works" || skip "--model: explicit model works"
+    [ "$ok" = "true" ] && pass "--model: explicit model works" || fail "--model: explicit model works" "ok=$ok"
   fi
 else
-  skip "--model: explicit model" "no key or provider unavailable"
+  skip "--model: explicit model" "no provider key available (provider-specific, expensive)"
 fi
 
 # ═══════════════════════════════════════════════════════════════════
@@ -213,6 +236,30 @@ INVALID_MODE_OUT=$(timeout $AMI_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BA
 
 echo "$INVALID_MODE_OUT" | grep -qi "invalid\|error\|must be" && pass "--permission-mode: invalid rejects" || fail "--permission-mode: invalid rejects" "${INVALID_MODE_OUT:0:60}"
 
+# DISCOVERY-DRIVEN + AUTHORITATIVE PROBE: enumerate the permission modes from the
+# introspect manifest and verify the CLI flag ACCEPTS each one by actually invoking
+# it (keyless, fake key — mode validation happens at arg-parse, before any network).
+# A mode is accepted iff the run does NOT emit "Invalid permission mode". This is
+# more robust than parsing the "Must be one of: …" message, whose list can be
+# incomplete (e.g. dontAsk is accepted but omitted from that message). Every
+# manifest mode MUST be accepted — no skips. (superinference/ui#19 fixed this so
+# plan/acceptEdits/bypassPermissions/dontAsk are now reachable from the CLI.)
+MANIFEST_MODES=$($AMI --introspect 2>/dev/null | jq -r '.permissionModes[]? // empty' 2>/dev/null | tr '\n' ' ' || true)
+if [ -z "$MANIFEST_MODES" ]; then
+  MANIFEST_MODES="ask auto-allow deny-all acceptEdits dontAsk bypassPermissions plan"
+fi
+for mode in $MANIFEST_MODES; do
+  MODE_OUT=$(timeout $AMI_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
+    AI_API_KEY="test-key" \
+    $AMI --permission-mode "$mode" --prompt "hi" 2>&1 | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' || true)
+  if echo "$MODE_OUT" | grep -qi "invalid permission mode"; then
+    fail "--permission-mode: manifest mode '$mode' accepted by CLI" "rejected: ${MODE_OUT:0:70}"
+  else
+    pass "--permission-mode: manifest mode '$mode' accepted by CLI"
+  fi
+done
+
+# The three canonical modes must also be documented in --help.
 for mode in "ask" "auto-allow" "deny-all"; do
   echo "$HELP_OUT" | grep -q "$mode" && pass "--permission-mode: $mode documented" || fail "--permission-mode: $mode documented"
 done
@@ -222,106 +269,66 @@ done
 # ═══════════════════════════════════════════════════════════════════
 section "Provider Auto-Detection"
 
-echo "  $(dim '▸ Key format detection')"
-
-if [ "${PROVIDER_LIVE[google]:-0}" = "1" ]; then
-  gkey=$(get_key "google")
-  pwait "google"
-  gout=$(timeout $AMI_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
-    GOOGLE_API_KEY="$gkey" \
-    $AMI --prompt "Say ok" 2>/dev/null) || true
-  gprov=$(echo "$gout" | jq -r '.provider // empty' 2>/dev/null || true)
-  echo "$gprov" | grep -qi "google\|gemini" && pass "auto-detect: GOOGLE_API_KEY → google ($gprov)" || skip "auto-detect: GOOGLE_API_KEY" "got: $gprov"
-else
-  skip "auto-detect: GOOGLE_API_KEY" "provider unavailable"
+# AUTO-SENSED: for every live provider, verify ami auto-detects it from (a) its
+# provider-specific env var name and (b) its key prefix via the generic AI_API_KEY.
+# The env var, key prefix, and expected provider-match are all read from the agent's
+# manifest — nothing provider-specific is hardcoded here. Only providers with no key
+# available are skipped (the allowed provider-specific, expensive case).
+if [ -z "$LIVE_PIDS" ]; then
+  skip "auto-detect" "no provider key available (provider-specific, expensive)"
 fi
+for pid in $LIVE_PIDS; do
+  key=$(get_key "$pid")
+  env_var=$(prov_env "$pid")
+  match=$(prov_basematch "$pid")
+  prefix=$(prov_keyprefix "$pid")
 
-if [ "${PROVIDER_LIVE[groq]:-0}" = "1" ]; then
-  gkey=$(get_key "groq")
-  pwait "groq"
-  gout=$(timeout $AMI_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
-    AI_API_KEY="$gkey" \
-    $AMI --prompt "Say ok" 2>/dev/null) || true
-  gprov=$(echo "$gout" | jq -r '.provider // empty' 2>/dev/null || true)
-  echo "$gprov" | grep -qi "groq" && pass "auto-detect: gsk_ prefix → groq ($gprov)" || skip "auto-detect: gsk_ prefix" "got: $gprov"
-else
-  skip "auto-detect: gsk_ prefix" "provider unavailable"
-fi
+  # (a) provider-specific env var name → provider detected
+  pwait "$pid"
+  out=$(timeout $AMI_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
+    "${env_var}=${key}" $AMI --prompt "Say ok" 2>/dev/null) || true
+  prov=$(echo "$out" | jq -r '.provider // empty' 2>/dev/null || true)
+  echo "$prov" | grep -qi "$pid\|$match" && pass "auto-detect: $env_var → $pid ($prov)" || fail "auto-detect: $env_var → $pid" "got: $prov"
 
-if [ "${PROVIDER_LIVE[openrouter]:-0}" = "1" ]; then
-  orkey=$(get_key "openrouter")
-  pwait "openrouter"
-  orout=$(timeout $AMI_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
-    AI_API_KEY="$orkey" \
-    $AMI --prompt "Say ok" 2>/dev/null) || true
-  orprov=$(echo "$orout" | jq -r '.provider // empty' 2>/dev/null || true)
-  echo "$orprov" | grep -qi "openrouter" && pass "auto-detect: sk-or- prefix → openrouter ($orprov)" || skip "auto-detect: sk-or-" "got: $orprov"
-else
-  skip "auto-detect: sk-or- prefix" "provider unavailable"
-fi
-
-echo "  $(dim '▸ Env var name detection')"
-
-if [ "${PROVIDER_LIVE[groq]:-0}" = "1" ]; then
-  gkey=$(get_key "groq")
-  pwait "groq"
-  gout=$(timeout $AMI_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
-    GROQ_API_KEY="$gkey" \
-    $AMI --prompt "Say ok" 2>/dev/null) || true
-  gprov=$(echo "$gout" | jq -r '.provider // empty' 2>/dev/null || true)
-  echo "$gprov" | grep -qi "groq" && pass "auto-detect: GROQ_API_KEY env → groq" || skip "auto-detect: GROQ_API_KEY env" "got: $gprov"
-else
-  skip "auto-detect: GROQ_API_KEY env" "provider unavailable"
-fi
-
-if [ "${PROVIDER_LIVE[mistral]:-0}" = "1" ]; then
-  mkey=$(get_key "mistral")
-  pwait "mistral"
-  mout=$(timeout $AMI_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
-    MISTRAL_API_KEY="$mkey" \
-    $AMI --prompt "Say ok" 2>/dev/null) || true
-  mprov=$(echo "$mout" | jq -r '.provider // empty' 2>/dev/null || true)
-  echo "$mprov" | grep -qi "mistral" && pass "auto-detect: MISTRAL_API_KEY env → mistral" || skip "auto-detect: MISTRAL_API_KEY env" "got: $mprov"
-else
-  skip "auto-detect: MISTRAL_API_KEY env" "provider unavailable"
-fi
-
-if [ "${PROVIDER_LIVE[cerebras]:-0}" = "1" ]; then
-  ckey=$(get_key "cerebras")
-  pwait "cerebras"
-  cout=$(timeout $AMI_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
-    CEREBRAS_API_KEY="$ckey" \
-    $AMI --prompt "Say ok" 2>/dev/null) || true
-  cprov=$(echo "$cout" | jq -r '.provider // empty' 2>/dev/null || true)
-  echo "$cprov" | grep -qi "cerebras" && pass "auto-detect: CEREBRAS_API_KEY env → cerebras" || skip "auto-detect: CEREBRAS_API_KEY env" "got: $cprov"
-else
-  skip "auto-detect: CEREBRAS_API_KEY env" "provider unavailable"
-fi
+  # (b) generic AI_API_KEY + distinctive key prefix → same provider detected
+  #     (only meaningful when the provider advertises a unique key prefix)
+  if [ -n "$prefix" ]; then
+    pwait "$pid"
+    out=$(timeout $AMI_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
+      AI_API_KEY="$key" $AMI --prompt "Say ok" 2>/dev/null) || true
+    prov=$(echo "$out" | jq -r '.provider // empty' 2>/dev/null || true)
+    echo "$prov" | grep -qi "$pid\|$match" && pass "auto-detect: '$prefix' prefix → $pid ($prov)" || fail "auto-detect: '$prefix' prefix → $pid" "got: $prov"
+  fi
+done
 
 # ═══════════════════════════════════════════════════════════════════
 # SECTION 8: --base-url flag
 # ═══════════════════════════════════════════════════════════════════
 section "Flag: --base-url"
 
-if [ "${PROVIDER_LIVE[groq]:-0}" = "1" ]; then
-  key=$(get_key "groq")
-  pwait "groq"
+if [ -n "$PRIMARY_PID" ]; then
+  key=$(get_key "$PRIMARY_PID")
+  model=$(get_model "$PRIMARY_PID")
+  env_var=$(prov_env "$PRIMARY_PID")
+  base=$(prov_baseurl "$PRIMARY_PID")
+  match=$(prov_basematch "$PRIMARY_PID")
+  pwait "$PRIMARY_PID"
 
   output=$(timeout $AMI_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
-    AI_API_KEY="$key" \
-    $AMI --base-url "https://api.groq.com/openai/v1" --model "llama-3.3-70b-versatile" --prompt "Say ok" 2>/dev/null) || true
+    "${env_var}=${key}" \
+    $AMI --base-url "$base" --model "$model" --prompt "Say ok" 2>/dev/null) || true
 
   if [ -z "$output" ]; then
-    skip "--base-url: explicit URL" "timed out or empty"
+    skip "--base-url: explicit URL" "$PRIMARY_PID timed out (transient)"
   else
     base_used=$(echo "$output" | jq -r '.baseUrl // empty' 2>/dev/null || true)
-    echo "$base_used" | grep -q "groq" && pass "--base-url: explicit URL used ($base_used)" || skip "--base-url: explicit URL" "got: $base_used"
+    echo "$base_used" | grep -q "$match" && pass "--base-url: explicit URL used ($base_used)" || fail "--base-url: explicit URL" "expected ~$match, got: $base_used"
 
     ok=$(echo "$output" | jq -r '.ok' 2>/dev/null || echo "false")
-    [ "$ok" = "true" ] && pass "--base-url: works with explicit URL" || skip "--base-url: works"
+    [ "$ok" = "true" ] && pass "--base-url: works with explicit URL" || fail "--base-url: works" "ok=$ok"
   fi
 else
-  skip "--base-url: explicit URL" "no key or provider unavailable"
+  skip "--base-url: explicit URL" "no provider key available (provider-specific, expensive)"
 fi
 
 # ═══════════════════════════════════════════════════════════════════
@@ -329,23 +336,24 @@ fi
 # ═══════════════════════════════════════════════════════════════════
 section "Flag: --api-key"
 
-if [ "${PROVIDER_LIVE[groq]:-0}" = "1" ]; then
-  key=$(get_key "groq")
-  pwait "groq"
+if [ -n "$PRIMARY_PID" ]; then
+  key=$(get_key "$PRIMARY_PID")
+  model=$(get_model "$PRIMARY_PID")
+  pwait "$PRIMARY_PID"
 
   output=$(timeout $AMI_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
-    $AMI --api-key "$key" --model "llama-3.3-70b-versatile" --prompt "Say ok" 2>/dev/null) || true
+    $AMI --api-key "$key" --model "$model" --prompt "Say ok" 2>/dev/null) || true
 
   if [ -z "$output" ]; then
-    skip "--api-key: explicit key" "timed out or empty"
+    skip "--api-key: explicit key" "$PRIMARY_PID timed out (transient)"
   else
     ok=$(echo "$output" | jq -r '.ok' 2>/dev/null || echo "false")
-    [ "$ok" = "true" ] && pass "--api-key: explicit key works" || skip "--api-key: explicit key"
+    [ "$ok" = "true" ] && pass "--api-key: explicit key works" || fail "--api-key: explicit key" "ok=$ok"
 
     echo "$output" | grep -q "$key" && fail "--api-key: key not in output" || pass "--api-key: key not in output"
   fi
 else
-  skip "--api-key: explicit key" "no key or provider unavailable"
+  skip "--api-key: explicit key" "no provider key available (provider-specific, expensive)"
 fi
 
 # ═══════════════════════════════════════════════════════════════════
@@ -364,16 +372,18 @@ BAD_MODE_RC=0
 timeout 30 env -i PATH="$PATH" HOME="$HOME" TERM="${TERM:-dumb}" AI_API_KEY="test" $AMI --permission-mode "bad" --prompt "hi" >/dev/null 2>&1 || BAD_MODE_RC=$?
 [ "$BAD_MODE_RC" -ne 0 ] && pass "exit: bad mode → non-zero ($BAD_MODE_RC)" || fail "exit: bad mode → non-zero"
 
-if [ "${PROVIDER_LIVE[groq]:-0}" = "1" ]; then
-  key=$(get_key "groq")
-  pwait "groq"
+if [ -n "$PRIMARY_PID" ]; then
+  key=$(get_key "$PRIMARY_PID")
+  model=$(get_model "$PRIMARY_PID")
+  env_var=$(prov_env "$PRIMARY_PID")
+  pwait "$PRIMARY_PID"
   timeout $AMI_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
-    GROQ_API_KEY="$key" \
-    $AMI --prompt "Say ok" >/dev/null 2>&1
+    "${env_var}=${key}" \
+    $AMI --model "$model" --prompt "Say ok" >/dev/null 2>&1
   GOOD_RC=$?
-  [ "$GOOD_RC" -eq 0 ] && pass "exit: good prompt → 0" || skip "exit: good prompt → 0" "rc=$GOOD_RC"
+  [ "$GOOD_RC" -eq 0 ] && pass "exit: good prompt → 0" || fail "exit: good prompt → 0" "rc=$GOOD_RC"
 else
-  skip "exit: good prompt → 0" "no key or provider unavailable"
+  skip "exit: good prompt → 0" "no provider key available (provider-specific, expensive)"
 fi
 
 # ═══════════════════════════════════════════════════════════════════
@@ -383,15 +393,11 @@ section "Output Format"
 
 echo "  $(dim '▸ JSON schema consistency')"
 
-for entry in "GOOGLE_API_KEY|google" "GROQ_API_KEY|groq" "AI_API_KEY|openrouter" "MISTRAL_API_KEY|mistral" "CEREBRAS_API_KEY|cerebras"; do
-  env_var=$(echo "$entry" | cut -d'|' -f1)
-  pid=$(echo "$entry" | cut -d'|' -f2)
-
-  if ! has_key "$pid" || [ "${PROVIDER_LIVE[$pid]:-0}" = "0" ]; then
-    skip "format/$pid: schema" "no key or provider unavailable"
-    continue
-  fi
-
+if [ -z "$LIVE_PIDS" ]; then
+  skip "format: schema" "no provider key available (provider-specific, expensive)"
+fi
+for pid in $LIVE_PIDS; do
+  env_var=$(prov_env "$pid")
   key=$(get_key "$pid")
   model=$(get_model "$pid")
 
@@ -401,12 +407,12 @@ for entry in "GOOGLE_API_KEY|google" "GROQ_API_KEY|groq" "AI_API_KEY|openrouter"
     $AMI --model "$model" --prompt "Say ok" 2>/dev/null) || true
 
   if [ -z "$output" ]; then
-    skip "format/$pid: schema" "timed out"
+    skip "format/$pid: schema" "$pid timed out (transient)"
     continue
   fi
 
   if ! echo "$output" | jq . >/dev/null 2>&1; then
-    skip "format/$pid: valid JSON" "non-JSON"
+    fail "format/$pid: valid JSON" "non-JSON: ${output:0:60}"
     continue
   fi
 
@@ -429,42 +435,44 @@ done
 # ═══════════════════════════════════════════════════════════════════
 section "Env Var Precedence"
 
-if [ "${PROVIDER_LIVE[groq]:-0}" = "1" ]; then
-  key=$(get_key "groq")
+if [ -n "$PRIMARY_PID" ]; then
+  key=$(get_key "$PRIMARY_PID")
+  model=$(get_model "$PRIMARY_PID")
+  env_var=$(prov_env "$PRIMARY_PID")
 
-  pwait "groq"
+  pwait "$PRIMARY_PID"
   output=$(timeout $AMI_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
-    AI_API_KEY="$key" \
-    $AMI --prompt "Say ok" 2>/dev/null) || true
+    "${env_var}=${key}" \
+    $AMI --model "$model" --prompt "Say ok" 2>/dev/null) || true
 
   ok=$(echo "$output" | jq -r '.ok' 2>/dev/null || echo "false")
-  [ "$ok" = "true" ] && pass "precedence: AI_API_KEY works alone" || skip "precedence: AI_API_KEY" "failed"
+  [ "$ok" = "true" ] && pass "precedence: provider env key works alone" || fail "precedence: provider env key" "ok=$ok"
 
-  pwait "groq"
+  pwait "$PRIMARY_PID"
   output=$(timeout $AMI_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
     AI_API_KEY="invalid-key-xyz" \
-    $AMI --api-key "$key" --model "llama-3.3-70b-versatile" --prompt "Say ok" 2>/dev/null) || true
+    $AMI --api-key "$key" --model "$model" --prompt "Say ok" 2>/dev/null) || true
 
   ok=$(echo "$output" | jq -r '.ok' 2>/dev/null || echo "false")
-  [ "$ok" = "true" ] && pass "precedence: --api-key overrides AI_API_KEY" || skip "precedence: --api-key override"
+  [ "$ok" = "true" ] && pass "precedence: --api-key overrides AI_API_KEY" || fail "precedence: --api-key override" "ok=$ok"
 
-  pwait "groq"
+  pwait "$PRIMARY_PID"
   output=$(timeout $AMI_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
-    GROQ_API_KEY="$key" AI_MODEL="llama-3.3-70b-versatile" \
+    "${env_var}=${key}" AI_MODEL="$model" \
     $AMI --prompt "Say ok" 2>/dev/null) || true
 
   model_used=$(echo "$output" | jq -r '.model // empty' 2>/dev/null || true)
-  [ "$model_used" = "llama-3.3-70b-versatile" ] && pass "precedence: AI_MODEL env respected" || skip "precedence: AI_MODEL" "got: $model_used"
+  [ "$model_used" = "$model" ] && pass "precedence: AI_MODEL env respected ($model_used)" || fail "precedence: AI_MODEL" "expected $model, got: $model_used"
 
-  pwait "groq"
+  pwait "$PRIMARY_PID"
   output=$(timeout $AMI_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
-    GROQ_API_KEY="$key" AI_MODEL="wrong-model" \
-    $AMI --model "llama-3.3-70b-versatile" --prompt "Say ok" 2>/dev/null) || true
+    "${env_var}=${key}" AI_MODEL="wrong-model-xyz" \
+    $AMI --model "$model" --prompt "Say ok" 2>/dev/null) || true
 
   model_used=$(echo "$output" | jq -r '.model // empty' 2>/dev/null || true)
-  [ "$model_used" = "llama-3.3-70b-versatile" ] && pass "precedence: --model overrides AI_MODEL" || skip "precedence: --model override" "got: $model_used"
+  [ "$model_used" = "$model" ] && pass "precedence: --model overrides AI_MODEL ($model_used)" || fail "precedence: --model override" "expected $model, got: $model_used"
 else
-  skip "precedence tests" "no key or provider unavailable"
+  skip "precedence tests" "no provider key available (provider-specific, expensive)"
 fi
 
 # ═══════════════════════════════════════════════════════════════════
@@ -474,7 +482,9 @@ section "Binary Properties"
 
 [ -x "$AMI_BIN" ] && pass "binary: is executable" || fail "binary: is executable"
 
-SIZE=$(stat -c%s "$AMI_BIN" 2>/dev/null || stat -f%z "$AMI_BIN" 2>/dev/null || echo "0")
+# -L: follow symlinks so a symlinked interpreter (e.g. a locally-installed node)
+# reports the real binary size, not the symlink's path length.
+SIZE=$(stat -Lc%s "$AMI_BIN" 2>/dev/null || stat -f%z "$AMI_BIN" 2>/dev/null || echo "0")
 [ "$SIZE" -gt 100000 ] && pass "binary: size > 100KB ($(( SIZE / 1024 ))KB)" || fail "binary: size" "${SIZE}B"
 [ "$SIZE" -lt 200000000 ] && pass "binary: size < 200MB" || fail "binary: size" "$(( SIZE / 1048576 ))MB"
 

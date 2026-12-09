@@ -162,7 +162,7 @@ pwait "$TOOL_PID"
 echo "  $(dim '▸ running the swebench autonomous stance to fix the issue...')"
 AGENT_OUT=$(cd "$REPO_DIR" && timeout "$AGENT_TIMEOUT" env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
   $TOOL_ENV \
-  "$AMI" --skill swebench --model "$TOOL_MODEL" --permission-mode auto-allow \
+  $AMI --skill swebench --model "$TOOL_MODEL" --permission-mode auto-allow \
   --max-turns "$AGENT_TURNS" \
   --prompt "$SWEBENCH_PROBLEM" \
   2>/dev/null) || true

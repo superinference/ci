@@ -22,7 +22,10 @@ source "$SCRIPT_DIR/helpers.sh"
 source "$SCRIPT_DIR/discover.sh"   # provides DISC_SKILLS (introspect or fallback)
 
 SPEC_FILE="$SCRIPT_DIR/skill-tests.json"
-AMI_TIMEOUT="${AMI_TIMEOUT:-180}"
+# Skills are long autonomous stance runs (swebench=16 turns, workflows=14-15). At
+# ~10-15s/turn for a reasoning model that's well over 180s, so give them real room;
+# otherwise completed work gets cut off as a false "timed out" skip.
+AMI_TIMEOUT="${AMI_TIMEOUT:-360}"
 
 echo ""
 echo "$(bold 'FRITO Skills — real-agent runs for every wired skill')"
@@ -133,14 +136,23 @@ for sk in "${DISC_SKILLS[@]}"; do
   turns=$(jq -r --arg n "$sk" '.[$n].maxTurns' "$SPEC_FILE")
   mapfile -t inds < <(jq -r --arg n "$sk" '.[$n].indicators[]' "$SPEC_FILE")
 
-  workdir=$(mktemp -d)
-  pwait "$TOOL_PID"
-  out=$(cd "$workdir" && timeout "$AMI_TIMEOUT" env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
-    $TOOL_ENV \
-    $AMI --skill "$sk" --model "$TOOL_MODEL" --permission-mode auto-allow \
-    --max-turns "$turns" --output-format json \
-    --prompt "$prompt" 2>/dev/null) || true
-  rm -rf "$workdir"
+  # Retry transient blips (429/timeout) during the dense run so a single flaky
+  # attempt doesn't skip — only a PERSISTENT transient falls through to the skip
+  # branch below (provider rate/availability, the allowed case).
+  out=""
+  for _att in 1 2 3; do
+    workdir=$(mktemp -d)
+    pwait "$TOOL_PID"
+    out=$(cd "$workdir" && timeout "$AMI_TIMEOUT" env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
+      $TOOL_ENV \
+      $AMI --skill "$sk" --model "$TOOL_MODEL" --permission-mode auto-allow \
+      --max-turns "$turns" --output-format json \
+      --prompt "$prompt" 2>/dev/null) || true
+    rm -rf "$workdir" 2>/dev/null || true
+    echo "$out" | jq -e '.ok == true' >/dev/null 2>&1 && break
+    is_transient "$out" || break
+    sleep $((_att * 5))
+  done
 
   PROBED_SKILLS[$sk]=1  # a real-run test exists and executed for this skill
 
@@ -230,7 +242,7 @@ After the skill activates, follow its instructions and explain the function.'
     $AMI --model "$TOOL_MODEL" --permission-mode auto-allow \
     --max-turns "$MAX_TURNS_TOOL" --output-format json \
     --prompt "$INLINE_PROMPT" 2>/dev/null) || true
-  rm -rf "$workdir"
+  rm -rf "$workdir" 2>/dev/null || true
 
   if [ -z "$inline_out" ]; then
     skip "inline-activation: timed out or empty"
@@ -319,7 +331,7 @@ else
     $AMI --model "$TOOL_MODEL" --permission-mode auto-allow \
     --max-turns "$MAX_TURNS_TOOL" --output-format json \
     --prompt "$STANCE_PROMPT" 2>/dev/null) || true
-  rm -rf "$workdir"
+  rm -rf "$workdir" 2>/dev/null || true
 
   if [ -z "$stance_out" ]; then
     skip "discrimination/stance: timed out or empty"

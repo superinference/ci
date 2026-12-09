@@ -1,15 +1,15 @@
 name: OpenShell Container Tests
 
 on:
-  push:
   workflow_dispatch:
   schedule:
-    - cron: '42 5 * * 1'
+    - cron: '42 5 * * *'   # daily (public repo — free GitHub-hosted minutes)
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    # The base image is large; a self-hosted runner pulls it from scratch each run.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -27,27 +27,44 @@ jobs:
           echo "Image built:"
           docker image ls openshell-ami:test
 
+      # Self-hosted runners share a local cache volume, so the image never leaves the machine.
+      - name: Save image to the runner cache
+        if: vars.LINUX_RUNNER != ''
+        run: |
+          set -o pipefail
+          dir="${RUNNER_CACHE_DIR:?self-hosted runner without a shared cache}/openshell"
+          mkdir -p "$dir"
+          find "$dir" -type f -mtime +0 -delete
+          docker save openshell-ami:test | gzip -1 > "$dir/$GITHUB_RUN_ID.tar.gz.part"
+          mv "$dir/$GITHUB_RUN_ID.tar.gz.part" "$dir/$GITHUB_RUN_ID.tar.gz"
+
       - name: Save image as artifact
+        if: vars.LINUX_RUNNER == ''
         run: docker save openshell-ami:test | gzip > /tmp/openshell-ami.tar.gz
 
       - uses: actions/upload-artifact@v4
+        if: vars.LINUX_RUNNER == ''
         with:
           name: openshell-ami-image
           path: /tmp/openshell-ami.tar.gz
           retention-days: 1
 
   suite-1:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: build
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
+        if: vars.LINUX_RUNNER == ''
         with:
           name: openshell-ami-image
           path: /tmp
       - name: Load image
-        run: docker load < /tmp/openshell-ami.tar.gz
+        run: |
+          f=/tmp/openshell-ami.tar.gz
+          [ -f "$f" ] || f="$RUNNER_CACHE_DIR/openshell/$GITHUB_RUN_ID.tar.gz"
+          docker load < "$f"
       - name: Install dependencies
         run: sudo apt-get install -y jq
       - name: "OpenShell Container Tests"
@@ -59,17 +76,21 @@ jobs:
           bash tests/openshell.sh
 
   suite-2:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: build
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
+        if: vars.LINUX_RUNNER == ''
         with:
           name: openshell-ami-image
           path: /tmp
       - name: Load image
-        run: docker load < /tmp/openshell-ami.tar.gz
+        run: |
+          f=/tmp/openshell-ami.tar.gz
+          [ -f "$f" ] || f="$RUNNER_CACHE_DIR/openshell/$GITHUB_RUN_ID.tar.gz"
+          docker load < "$f"
       - name: "Config Validation (in container)"
         run: |
           docker run --rm \
@@ -83,17 +104,21 @@ jobs:
           FRITO_JSON: ${{ secrets.AMI_FRITO }}
 
   suite-3:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: build
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
+        if: vars.LINUX_RUNNER == ''
         with:
           name: openshell-ami-image
           path: /tmp
       - name: Load image
-        run: docker load < /tmp/openshell-ami.tar.gz
+        run: |
+          f=/tmp/openshell-ami.tar.gz
+          [ -f "$f" ] || f="$RUNNER_CACHE_DIR/openshell/$GITHUB_RUN_ID.tar.gz"
+          docker load < "$f"
       - name: "CLI Flags (in container)"
         run: |
           docker run --rm \
@@ -107,17 +132,21 @@ jobs:
           FRITO_JSON: ${{ secrets.AMI_FRITO }}
 
   suite-4:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: build
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
+        if: vars.LINUX_RUNNER == ''
         with:
           name: openshell-ami-image
           path: /tmp
       - name: Load image
-        run: docker load < /tmp/openshell-ami.tar.gz
+        run: |
+          f=/tmp/openshell-ami.tar.gz
+          [ -f "$f" ] || f="$RUNNER_CACHE_DIR/openshell/$GITHUB_RUN_ID.tar.gz"
+          docker load < "$f"
       - name: "Security & Integrity (in container)"
         run: |
           docker run --rm \
@@ -132,17 +161,21 @@ jobs:
           FRITO_JSON: ${{ secrets.AMI_FRITO }}
 
   suite-5:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: build
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
+        if: vars.LINUX_RUNNER == ''
         with:
           name: openshell-ami-image
           path: /tmp
       - name: Load image
-        run: docker load < /tmp/openshell-ami.tar.gz
+        run: |
+          f=/tmp/openshell-ami.tar.gz
+          [ -f "$f" ] || f="$RUNNER_CACHE_DIR/openshell/$GITHUB_RUN_ID.tar.gz"
+          docker load < "$f"
       - name: "Provider Tests (in container)"
         run: |
           docker run --rm \
@@ -158,7 +191,7 @@ jobs:
           AI_API_KEY: ${{ secrets.AI_API_KEY }}
 
   publish:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: [suite-1, suite-2, suite-3, suite-4, suite-5]
     if: github.ref == 'refs/heads/main'
     permissions:
@@ -167,12 +200,16 @@ jobs:
 
     steps:
       - uses: actions/download-artifact@v4
+        if: vars.LINUX_RUNNER == ''
         with:
           name: openshell-ami-image
           path: /tmp
 
       - name: Load image
-        run: docker load < /tmp/openshell-ami.tar.gz
+        run: |
+          f=/tmp/openshell-ami.tar.gz
+          [ -f "$f" ] || f="$RUNNER_CACHE_DIR/openshell/$GITHUB_RUN_ID.tar.gz"
+          docker load < "$f"
 
       - name: Verify no API keys in image
         run: |

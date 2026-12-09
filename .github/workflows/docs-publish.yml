@@ -1,0 +1,96 @@
+name: Publish AMI Docs Object
+
+# Generates ami's reference documentation OBJECT from `ami --introspect` (the SAME
+# script that gates documentability) and publishes it to the PUBLIC superinference/demos
+# repo at docs/ami-introspect-docs.json. The site's docs page pulls it over
+# raw.githubusercontent.com (no token on the site side), exactly like the demos manifest.
+#
+# The documentation GATE runs first: if anything is undocumented, un-introspected, or the
+# manifest drifted, this job FAILS and nothing is published — so the object the site pulls
+# is never stale/incomplete. Reuses the existing demos-repo PAT (no new secret).
+
+on:
+  schedule:
+    - cron: '17 6 * * *'   # daily; a published ami release refreshes the docs next run
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'tests/introspect-docs.sh'
+      - 'tests/introspect-docs-object.jq'
+      - 'tests/introspect-docs-baseline.json'
+      - '.github/workflows/docs-publish.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-publish
+  cancel-in-progress: true
+
+jobs:
+  publish-docs:
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y jq
+
+      - name: Install ami (released binary — the site documents what ships)
+        run: |
+          bash tests/ci-install.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Documentation gate (must pass before anything is published)
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          bash tests/introspect-docs.sh
+
+      - name: Emit the docs object
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          mkdir -p _out
+          bash tests/introspect-docs.sh --emit-doc-object _out/ami-introspect-docs.json
+          echo "object: $(wc -c < _out/ami-introspect-docs.json) bytes, version $(jq -r .version _out/ami-introspect-docs.json)"
+
+      - name: Publish to superinference/demos (public) at docs/
+        env:
+          DEMOS_TOKEN: ${{ secrets.AMI_DEMOS_TOKEN || secrets.AMI_ISSUES_TOKEN }}
+          DEMOS_REPO: superinference/demos
+        run: |
+          if [ -z "${DEMOS_TOKEN:-}" ]; then
+            echo "::error::No AMI_DEMOS_TOKEN/AMI_ISSUES_TOKEN secret — cannot push to $DEMOS_REPO."
+            exit 1
+          fi
+          PUB="$(mktemp -d)"
+          git clone --depth 1 "https://x-access-token:${DEMOS_TOKEN}@github.com/${DEMOS_REPO}.git" "$PUB" 2>/dev/null \
+            || { echo "::error::clone of $DEMOS_REPO failed (token scope?)"; exit 1; }
+          mkdir -p "$PUB/docs"
+          cp _out/ami-introspect-docs.json "$PUB/docs/ami-introspect-docs.json"
+          cd "$PUB"
+          git config user.name  "frito-docs[bot]"
+          git config user.email "frito-docs@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No docs changes to publish."
+          else
+            msg="docs: refresh ami-introspect-docs.json $(date -u +%Y-%m-%d)"
+            git commit -m "$msg"
+            pushed=false
+            for attempt in 1 2 3 4 5; do
+              if git push origin HEAD:main; then pushed=true; break; fi
+              echo "push rejected (attempt $attempt) — resetting onto latest main…"
+              git fetch origin main; git reset --soft origin/main; git add -A; git commit -m "$msg"
+              sleep $((attempt * 3))
+            done
+            $pushed || { echo "::error::failed to push to $DEMOS_REPO after retries"; exit 1; }
+          fi
+
+      - name: Upload docs object artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ami-introspect-docs
+          path: _out/ami-introspect-docs.json
+          retention-days: 5
