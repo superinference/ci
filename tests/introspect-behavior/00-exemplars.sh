@@ -1,7 +1,7 @@
 #!/bin/bash
 # Exemplar behavioral handlers — the canonical pattern for every handler kind.
 # Each handler is named behave__<dimension> and reports on EVERY live item/field
-# of its dimension via bh_pass / bh_fail / bh_untestable (see introspect-behavior.sh).
+# of its dimension via bh_pass / bh_fail / bh_delegated (see introspect-behavior.sh).
 #
 # Handlers are sourced into introspect-behavior.sh and may use its helpers:
 #   bh_list_items <dim> | bh_object_fields <dim> | bh_scalar <dim>
@@ -18,7 +18,7 @@ behave__permissionModes() {
     elif echo "$out" | grep -qE 'superinference v'; then
       bh_pass permissionModes "$m" "accepted by --permission-mode"
     else
-      bh_untestable permissionModes "$m" "no version banner; recognized but effect not black-box observable here"
+      bh_delegated permissionModes "$m" "no version banner; recognized but effect not black-box observable here"
     fi
   done < <(bh_list_items permissionModes)
 }
@@ -66,6 +66,6 @@ behave__amiThemes() {
 behave__engineEvents() {
   local e
   while IFS= read -r e; do [ -z "$e" ] && continue
-    bh_untestable engineEvents "$e" "engine-emitted event; behavior covered white-box in ui common/test e2e event-stream assertions (not black-box CLI observable)"
+    bh_delegated engineEvents "$e" "engine-emitted event; behavior covered white-box in ui common/test e2e event-stream assertions (not black-box CLI observable)"
   done < <(bh_list_items engineEvents)
 }

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Behavioral handlers — group 10.
 # Covers 14 introspect dimensions. Each handler reports on EVERY live item/field
-# via bh_pass / bh_fail / bh_untestable (see introspect-behavior.sh for the contract).
+# via bh_pass / bh_fail / bh_delegated (see introspect-behavior.sh for the contract).
 #
 # Handlers are keyless: they assert behavior via CLI flag acceptance, env-var toggles
 # observed through `ami --introspect`, and manifest self-consistency. Items whose
@@ -192,7 +192,7 @@ behave__stdinOverride() {
 behave__agentSources() {
   local s
   while IFS= read -r s; do [ -z "$s" ] && continue
-    bh_untestable agentSources "$s" "agent-definition source tier is engine-internal provenance (AGENT_SOURCES, core/core/src/skills.ts); the tier label is not surfaced per-flag black-box — covered white-box in core/core/test/skills-u023-source-display-w81.test.ts + common/test/agent-writer-u009-w98.test.ts"
+    bh_delegated agentSources "$s" "agent-definition source tier is engine-internal provenance (AGENT_SOURCES, core/core/src/skills.ts); the tier label is not surfaced per-flag black-box — covered white-box in core/core/test/skills-u023-source-display-w81.test.ts + common/test/agent-writer-u009-w98.test.ts"
   done < <(bh_list_items agentSources)
 }
 
@@ -200,7 +200,7 @@ behave__agentSources() {
 behave__diagnosticSeverityNames() {
   local s
   while IFS= read -r s; do [ -z "$s" ] && continue
-    bh_untestable diagnosticSeverityNames "$s" "LSP diagnostic severity label (DIAGNOSTIC_SEVERITY_NAMES, core/core/src/lsp/diagnostic-tracking.ts) is applied inside the engine's LSP tracker, not observable from the keyless CLI — covered white-box in core/core/test/lsp-diagnostic-tracking.test.ts"
+    bh_delegated diagnosticSeverityNames "$s" "LSP diagnostic severity label (DIAGNOSTIC_SEVERITY_NAMES, core/core/src/lsp/diagnostic-tracking.ts) is applied inside the engine's LSP tracker, not observable from the keyless CLI — covered white-box in core/core/test/lsp-diagnostic-tracking.test.ts"
   done < <(bh_list_items diagnosticSeverityNames)
 }
 
@@ -208,7 +208,7 @@ behave__diagnosticSeverityNames() {
 behave__hookConfigTypes() {
   local t
   while IFS= read -r t; do [ -z "$t" ] && continue
-    bh_untestable hookConfigTypes "$t" "hook config type (HOOK_CONFIG_TYPES, core/core/src/hooks.ts) is dispatched by the engine's hook executor and needs a configured hook + a triggering event to run (would call a model/side-effect) — covered white-box in core/core/test/hooks.test.ts"
+    bh_delegated hookConfigTypes "$t" "hook config type (HOOK_CONFIG_TYPES, core/core/src/hooks.ts) is dispatched by the engine's hook executor and needs a configured hook + a triggering event to run (would call a model/side-effect) — covered white-box in core/core/test/hooks.test.ts"
   done < <(bh_list_items hookConfigTypes)
 }
 
@@ -221,7 +221,7 @@ behave__mcpElicitationModes() {
       url)  file="common/test/mcp-elicitation-url.test.ts" ;;
       *)    file="common/test/mcp-elicitation.test.ts" ;;
     esac
-    bh_untestable mcpElicitationModes "$m" "MCP elicitation mode (MCP_ELICITATION_MODES, core/core/src/mcp/client.ts) only fires when a connected MCP server requests elicitation during a live session — not reachable keyless — covered white-box in ui $file"
+    bh_delegated mcpElicitationModes "$m" "MCP elicitation mode (MCP_ELICITATION_MODES, core/core/src/mcp/client.ts) only fires when a connected MCP server requests elicitation during a live session — not reachable keyless — covered white-box in ui $file"
   done < <(bh_list_items mcpElicitationModes)
 }
 
@@ -229,7 +229,7 @@ behave__mcpElicitationModes() {
 behave__permissionRuleSources() {
   local s
   while IFS= read -r s; do [ -z "$s" ] && continue
-    bh_untestable permissionRuleSources "$s" "permission-rule source/provenance label (PERMISSION_RULE_SOURCES, core/core/src/permissions.ts) tags where a rule was resolved from inside the permission engine; the provenance label itself is not emitted to the keyless CLI — covered white-box in core/core/test/permissions-managed-rules.test.ts + cli/test/config-resolver-source-provenance-reentry-u032-w95.test.ts"
+    bh_delegated permissionRuleSources "$s" "permission-rule source/provenance label (PERMISSION_RULE_SOURCES, core/core/src/permissions.ts) tags where a rule was resolved from inside the permission engine; the provenance label itself is not emitted to the keyless CLI — covered white-box in core/core/test/permissions-managed-rules.test.ts + cli/test/config-resolver-source-provenance-reentry-u032-w95.test.ts"
   done < <(bh_list_items permissionRuleSources)
 }
 
@@ -237,7 +237,7 @@ behave__permissionRuleSources() {
 behave__provisionDiagnosticEvents() {
   local e
   while IFS= read -r e; do [ -z "$e" ] && continue
-    bh_untestable provisionDiagnosticEvents "$e" "session-provisioning diagnostic event (PROVISION_DIAGNOSTIC_EVENTS, common/src/provision/command.ts) is emitted by the detached session keepalive/idle lifecycle during a long-running run, not observable from a one-shot keyless CLI call — covered white-box in common/test/provision-session-activity-u126.test.ts + common/test/permission-wait-u013-w105.test.ts"
+    bh_delegated provisionDiagnosticEvents "$e" "session-provisioning diagnostic event (PROVISION_DIAGNOSTIC_EVENTS, common/src/provision/command.ts) is emitted by the detached session keepalive/idle lifecycle during a long-running run, not observable from a one-shot keyless CLI call — covered white-box in common/test/provision-session-activity-u126.test.ts + common/test/permission-wait-u013-w105.test.ts"
   done < <(bh_list_items provisionDiagnosticEvents)
 }
 
@@ -268,6 +268,6 @@ behave__settingsTierLabels() {
 behave__tierLockedKeys() {
   local k
   while IFS= read -r k; do [ -z "$k" ] && continue
-    bh_untestable tierLockedKeys "$k" "tier-locked settings key (TIER_LOCKED_KEYS, core/core/src/settings-guard.ts): the lock blocks a lower-tier settings file from overriding a higher-tier value — observing it needs two conflicting tiered settings files + the settings-guard merge, an engine-internal cascade not driven by the keyless CLI — covered white-box in core/core/test/settings-guard.test.ts + core/core/test/settings-guard-cascade-u056.test.ts"
+    bh_delegated tierLockedKeys "$k" "tier-locked settings key (TIER_LOCKED_KEYS, core/core/src/settings-guard.ts): the lock blocks a lower-tier settings file from overriding a higher-tier value — observing it needs two conflicting tiered settings files + the settings-guard merge, an engine-internal cascade not driven by the keyless CLI — covered white-box in core/core/test/settings-guard.test.ts + core/core/test/settings-guard-cascade-u056.test.ts"
   done < <(bh_list_items tierLockedKeys)
 }

@@ -150,23 +150,31 @@ behave__runtimeMode() {
     val=$(jq -r '.runtimeMode["'"$fld"'"]' "$BH_LIVE")
     case "$fld" in
       bundled)
-        # Run directly via `node <mjs>` (not the SEA launcher) → must report false.
-        if [ "$val" = "false" ]; then
-          bh_pass runtimeMode "$fld" "false — running the raw .mjs via node, not the bundled SEA launcher"
+        # ci tests the RELEASED binary, which is the bundled launcher (true). A raw
+        # `node <mjs>` run (dev) reports false. Either is valid as long as it is a boolean
+        # consistent with `entry`/`execPath` below.
+        if [ "$val" = "true" ] || [ "$val" = "false" ]; then
+          bh_pass runtimeMode "$fld" "boolean ($val) — bundled launcher=true, raw node run=false"
         else
-          bh_fail runtimeMode "$fld" "expected bundled=false when run via node, got $val"
+          bh_fail runtimeMode "$fld" "expected a boolean, got $val"
         fi ;;
       entry)
-        if [ -f "$val" ] && echo "$val" | grep -qE '\.mjs$'; then
+        # bundled launcher has no on-disk .mjs entry (null); a raw run points at the .mjs.
+        bundled=$(jq -r '.runtimeMode.bundled' "$BH_LIVE")
+        if [ "$bundled" = "true" ] && [ "$val" = "null" ]; then
+          bh_pass runtimeMode "$fld" "null — bundled launcher has no on-disk entry"
+        elif [ "$bundled" = "false" ] && [ -f "$val" ] && echo "$val" | grep -qE '\.mjs$'; then
           bh_pass runtimeMode "$fld" "entry points at the real on-disk CLI bundle ($val)"
         else
-          bh_fail runtimeMode "$fld" "entry is not an existing .mjs: $val"
+          bh_fail runtimeMode "$fld" "entry inconsistent with bundled=$bundled: $val"
         fi ;;
       execPath)
-        if [ -x "$val" ] && echo "$val" | grep -qi 'node'; then
-          bh_pass runtimeMode "$fld" "execPath is the executing node binary ($val)"
+        # The bundled launcher extracts node to a temp dir it removes on exit, so existence
+        # can't be asserted after the fact — require an absolute path to a node binary.
+        if [[ "$val" == /* ]] && [ "$(basename "$val")" = "node" ]; then
+          bh_pass runtimeMode "$fld" "execPath is an absolute path to the executing node binary ($val)"
         else
-          bh_fail runtimeMode "$fld" "execPath is not an executable node binary: $val"
+          bh_fail runtimeMode "$fld" "execPath is not an absolute node binary path: $val"
         fi ;;
       selfCommandOverridden)
         # Default: no override → false. AMI_SELF_COMMAND set → true.
@@ -264,9 +272,9 @@ behave__bashClassifications() {
   while IFS= read -r c; do [ -z "$c" ] && continue
     case "$c" in
       safe|unsafe)
-        bh_untestable bashClassifications "$c" "classifyBashCommand verdict assigned only when bash runs through the engine; covered white-box in ui core/core/test/pov-permissions-matrix.test.ts (classifyBashCommand safe/unsafe/destructive matrix + BASH_CLASSIFICATIONS) (not black-box CLI observable)" ;;
+        bh_delegated bashClassifications "$c" "classifyBashCommand verdict assigned only when bash runs through the engine; covered white-box in ui core/core/test/pov-permissions-matrix.test.ts (classifyBashCommand safe/unsafe/destructive matrix + BASH_CLASSIFICATIONS) (not black-box CLI observable)" ;;
       *)
-        bh_untestable bashClassifications "$c" "classifier verdict assigned only when bash runs through the engine; covered white-box in ui core/core/test/pov-permissions-matrix.test.ts (classifyBashCommand matrix) + bash-destructive-advisory.test.ts (not black-box CLI observable)" ;;
+        bh_delegated bashClassifications "$c" "classifier verdict assigned only when bash runs through the engine; covered white-box in ui core/core/test/pov-permissions-matrix.test.ts (classifyBashCommand matrix) + bash-destructive-advisory.test.ts (not black-box CLI observable)" ;;
     esac
   done < <(bh_list_items bashClassifications)
 }
@@ -275,7 +283,7 @@ behave__bashClassifications() {
 behave__elicitationActions() {
   local a
   while IFS= read -r a; do [ -z "$a" ] && continue
-    bh_untestable elicitationActions "$a" "produced only in an interactive MCP elicitation round-trip; covered white-box in ui common/test/mcp-elicitation-runner.test.ts (not black-box CLI observable)"
+    bh_delegated elicitationActions "$a" "produced only in an interactive MCP elicitation round-trip; covered white-box in ui common/test/mcp-elicitation-runner.test.ts (not black-box CLI observable)"
   done < <(bh_list_items elicitationActions)
 }
 
@@ -283,7 +291,7 @@ behave__elicitationActions() {
 behave__hookEvents() {
   local e
   while IFS= read -r e; do [ -z "$e" ] && continue
-    bh_untestable hookEvents "$e" "engine-dispatched lifecycle event; emission covered white-box in ui core/core/test/hooks-u007-introspection.test.ts + common/test/w3f-engine-hooks-cov.test.ts (not black-box CLI observable)"
+    bh_delegated hookEvents "$e" "engine-dispatched lifecycle event; emission covered white-box in ui core/core/test/hooks-u007-introspection.test.ts + common/test/w3f-engine-hooks-cov.test.ts (not black-box CLI observable)"
   done < <(bh_list_items hookEvents)
 }
 
@@ -291,7 +299,7 @@ behave__hookEvents() {
 behave__mcpLogLevels() {
   local l
   while IFS= read -r l; do [ -z "$l" ] && continue
-    bh_untestable mcpLogLevels "$l" "surfaced only when a connected MCP server emits a logging notification / via logging/setLevel; covered white-box in ui core/core/test/client-cov2.test.ts (setLevel + normalized log events) (not black-box CLI observable)"
+    bh_delegated mcpLogLevels "$l" "surfaced only when a connected MCP server emits a logging notification / via logging/setLevel; covered white-box in ui core/core/test/client-cov2.test.ts (setLevel + normalized log events) (not black-box CLI observable)"
   done < <(bh_list_items mcpLogLevels)
 }
 
@@ -299,7 +307,7 @@ behave__mcpLogLevels() {
 behave__permissionUpdateDestinations() {
   local d
   while IFS= read -r d; do [ -z "$d" ] && continue
-    bh_untestable permissionUpdateDestinations "$d" "reached only via an interactive 'remember this choice' permission decision; covered white-box in ui core/core/test/permissions-destination-tiers.test.ts (PERMISSION_UPDATE_DESTINATIONS + permissionDestinationPath per-tier mapping) (not black-box CLI observable)"
+    bh_delegated permissionUpdateDestinations "$d" "reached only via an interactive 'remember this choice' permission decision; covered white-box in ui core/core/test/permissions-destination-tiers.test.ts (PERMISSION_UPDATE_DESTINATIONS + permissionDestinationPath per-tier mapping) (not black-box CLI observable)"
   done < <(bh_list_items permissionUpdateDestinations)
 }
 
@@ -314,7 +322,7 @@ behave__reservedToolPrefixes() {
     if [ "${n:-0}" -gt 0 ]; then
       bh_pass reservedToolPrefixes "$p" "reserved prefix backs $n built-in tool(s) in .tools; plugins/MCP cannot claim this namespace"
     else
-      bh_untestable reservedToolPrefixes "$p" "reserved namespace with no current built-in in .tools; the registry-guard rejection (isReservedToolName / RESERVED_TOOL_PREFIXES blocking plugin/MCP tools) is not black-box CLI observable; covered white-box in ui core/core/test/tool-registry-guard.test.ts"
+      bh_delegated reservedToolPrefixes "$p" "reserved namespace with no current built-in in .tools; the registry-guard rejection (isReservedToolName / RESERVED_TOOL_PREFIXES blocking plugin/MCP tools) is not black-box CLI observable; covered white-box in ui core/core/test/tool-registry-guard.test.ts"
     fi
   done < <(bh_list_items reservedToolPrefixes)
 }
@@ -323,7 +331,7 @@ behave__reservedToolPrefixes() {
 behave__settingsTiers() {
   local t
   while IFS= read -r t; do [ -z "$t" ] && continue
-    bh_untestable settingsTiers "$t" "a precedence tier resolved inside the engine config waterfall; the per-tier resolution is not individually CLI-observable; covered white-box in ui common/test/settings-cascade-u056.test.ts + common/test/engine-factory-setting-sources.test.ts"
+    bh_delegated settingsTiers "$t" "a precedence tier resolved inside the engine config waterfall; the per-tier resolution is not individually CLI-observable; covered white-box in ui common/test/settings-cascade-u056.test.ts + common/test/engine-factory-setting-sources.test.ts"
   done < <(bh_list_items settingsTiers)
 }
 
@@ -331,6 +339,6 @@ behave__settingsTiers() {
 behave__toolResultProvenance() {
   local id
   while IFS= read -r id; do [ -z "$id" ] && continue
-    bh_untestable toolResultProvenance "$id" "annotation rendered beneath a tool result only after a tool actually runs (requires inference); covered white-box in ui cli/test/repl-tool-view.test.ts (U082 autoApproved/autoApprovedRule provenance hints) (not black-box keyless observable)"
+    bh_delegated toolResultProvenance "$id" "annotation rendered beneath a tool result only after a tool actually runs (requires inference); covered white-box in ui cli/test/repl-tool-view.test.ts (U082 autoApproved/autoApprovedRule provenance hints) (not black-box keyless observable)"
   done < <(bh_list_items toolResultProvenance)
 }

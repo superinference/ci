@@ -6,6 +6,10 @@
 # item of every dimension the binary exposes — or records, per item, a specific
 # reason it is not black-box observable (so nothing is silently skipped).
 #
+# SCOPE: ci tests exclusively what the RELEASED BINARY can show. Anything only observable
+# inside the engine is DELEGATED to the ui repo (white-box tests there) and tracked in
+# tests/introspect-delegated.json — it is not a skip and not tested here.
+#
 # CONTRACT (how coverage is enforced):
 #   • Every dimension present in `ami --introspect` MUST have a handler function
 #     named  behave__<dimension>  (defined in tests/introspect-behavior/*.sh).
@@ -13,15 +17,15 @@
 #   • Each handler MUST report on EVERY live item/field of its dimension via one of:
 #         bh_pass   <dim> <item> "<what behavior was verified>"
 #         bh_fail   <dim> <item> "<why the behavior is wrong>"
-#         bh_untestable <dim> <item> "<why not black-box observable + where it IS covered>"
+#         bh_delegated <dim> <item> "<why not observable from the binary + the ui test (.test.ts path) that owns it>"
 #     A live item/field a handler never reports on → FAIL (UNREPORTED).
 #   • So adding an item to a dimension, or a new dimension, forces real coverage
-#     (or an explicit, reviewed untestable-reason) before CI goes green.
+#     (or an explicit, reviewed delegation to ui) before CI goes green.
 #
 # Handlers are keyless by default (they assert via `ami --introspect` consistency,
 # CLI flag acceptance, and other black-box observations). Items whose behavior is
 # only observable inside the engine (event emission, internal taxonomies) are
-# marked untestable with a pointer to the white-box e2e that covers them in the
+# marked delegated with a pointer to the white-box e2e that covers them in the
 # ui repo (common/test/*).
 
 set -uo pipefail
@@ -34,7 +38,7 @@ echo "$(dim "Date: $(date -u +%Y-%m-%dT%H:%M:%SZ)")"
 
 # ── Capture the live manifest once; handlers read it via the helpers below. ──
 export BH_LIVE="$(mktemp -t bh-live-XXXXXX.json)"
-cleanup_bh() { rm -f "$BH_LIVE"; rm -rf "${BH_CWD:-/nonexistent-bh-cwd}"; }
+cleanup_bh() { rm -f "$BH_LIVE" "${BH_DELEGATED_LOG:-}"; rm -rf "${BH_CWD:-/nonexistent-bh-cwd}"; }
 trap cleanup_bh EXIT
 if ! $AMI --introspect > "$BH_LIVE" 2>/dev/null || ! jq -e . "$BH_LIVE" >/dev/null 2>&1; then
   fail "introspect: valid JSON manifest" "ami --introspect produced no/invalid JSON"
@@ -58,11 +62,16 @@ bh_raw() { jq -c '.["'"$1"'"]' "$BH_LIVE"; }
 bh_item_obj() { jq -c "$BH_IDENT"' (.["'"$1"'"] // []) | map(select((ident)=="'"$2"'"))[0] // {}' "$BH_LIVE"; }
 
 declare -A BH_REPORTED      # "dim/item" -> pass|fail|untestable
-BH_TESTED=0; BH_UNTESTABLE=0; BH_FAILED=0
+BH_TESTED=0; BH_DELEGATED=0; BH_FAILED=0
 
 bh_pass() { BH_REPORTED["$1/$2"]=pass; BH_TESTED=$((BH_TESTED+1)); pass "beh/$1/$2: $3"; }
 bh_fail() { BH_REPORTED["$1/$2"]=fail; BH_FAILED=$((BH_FAILED+1)); fail "beh/$1/$2" "$3"; }
-bh_untestable() { BH_REPORTED["$1/$2"]=untestable; BH_UNTESTABLE=$((BH_UNTESTABLE+1)); skip "beh/$1/$2 (untestable)" "$3"; }
+# DELEGATED = internals the released binary cannot expose (engine events, internal
+# taxonomies, ...). ci tests ONLY what the released binary shows; these are owned by the
+# ui repo's white-box tests. They are not skips: each is recorded with its ui test pointer
+# and ratcheted against tests/introspect-delegated.json (see the gate at the end).
+BH_DELEGATED_LOG="$(mktemp -t bh-delegated-XXXXXX)"
+bh_delegated() { BH_REPORTED["$1/$2"]=delegated; BH_DELEGATED=$((BH_DELEGATED+1)); printf '%s\t%s\n' "$1/$2" "$3" >> "$BH_DELEGATED_LOG"; }
 
 # ── Load dimension handlers ──────────────────────────────────────
 # BH_HANDLER_FILE=<file>  → source only that handler file (isolated validation of
@@ -132,11 +141,38 @@ done
 
 section "Behavioral Summary"
 echo "  $(dim "Dimensions: ${#LIVE_DIMS[@]} live | no-handler: $NO_HANDLER")"
-echo "  $(dim "Items: tested(pass): $BH_TESTED | untestable(documented): $BH_UNTESTABLE | failed: $BH_FAILED | unreported: $UNREPORTED")"
+echo "  $(dim "Items: tested(pass): $BH_TESTED | delegated to ui: $BH_DELEGATED | failed: $BH_FAILED | unreported: $UNREPORTED")"
 if [ $((NO_HANDLER+UNREPORTED)) -eq 0 ]; then
   pass "Behavioral completeness: every dimension handled, every item reported"
 else
   fail "Behavioral completeness" "$NO_HANDLER dimension(s) without a handler, $UNREPORTED item(s) unreported"
+fi
+
+# ── Delegation ratchet: what ci hands to the ui repo must be explicit and tracked ──
+# tests/introspect-delegated.json maps "dim/item" -> ui test pointer ("" = backlog, no
+# pointer yet). A NEW delegated item, or a new item without a ui pointer, FAILS until the
+# manifest is updated on purpose (BH_UPDATE_DELEGATED=1) — so internals can't be waved off
+# silently, and the ui repo can verify every pointer (see ui test/introspect-delegation.test.ts).
+section "Delegation to ui (internals)"
+DELEG_FILE="$SCRIPT_DIR/introspect-delegated.json"
+CUR_DELEG="$(awk -F'\t' '{
+  ptr=""; if (match($2, /(core\/core|common|cli)\/[A-Za-z0-9_.\/-]+\.test\.ts/)) ptr=substr($2, RSTART, RLENGTH);
+  print $1 "\t" ptr }' "$BH_DELEGATED_LOG" | sort -u | jq -Rn '[inputs|split("\t")|{key:.[0],value:(.[1]//"")}]|from_entries')"
+if [ "${BH_ONLY:-}" != "" ]; then
+  skip "delegation ratchet" "partial run (BH_ONLY) — not compared"
+elif [ "${BH_UPDATE_DELEGATED:-0}" = 1 ]; then
+  printf '%s\n' "$CUR_DELEG" | jq -S . > "$DELEG_FILE"; pass "delegation manifest updated ($(jq length "$DELEG_FILE") items)"
+elif [ ! -f "$DELEG_FILE" ]; then
+  fail "delegation manifest missing" "run with BH_UPDATE_DELEGATED=1 to create tests/introspect-delegated.json"
+else
+  NEW_ITEMS="$(jq -rn --argjson cur "$CUR_DELEG" --slurpfile old "$DELEG_FILE" '$cur|to_entries[]|select(($old[0][.key]) == null)|.key')"
+  NEW_NOPTR="$(jq -rn --argjson cur "$CUR_DELEG" --slurpfile old "$DELEG_FILE" '$cur|to_entries[]|select(.value=="" and (($old[0][.key]) != ""))|.key')"
+  if [ -z "$NEW_ITEMS" ] && [ -z "$NEW_NOPTR" ]; then
+    pass "delegation to ui unchanged: $(jq length "$DELEG_FILE") items ($(jq '[.[]|select(.=="")]|length' "$DELEG_FILE") still without a ui test pointer)"
+  else
+    [ -n "$NEW_ITEMS" ] && fail "new item delegated to ui without acknowledgement" "$(echo "$NEW_ITEMS" | head -5 | tr '\n' ' ') — test it here, or add a ui test + BH_UPDATE_DELEGATED=1"
+    [ -n "$NEW_NOPTR" ] && fail "delegated item without a ui test pointer" "$(echo "$NEW_NOPTR" | head -5 | tr '\n' ' ')"
+  fi
 fi
 
 summary

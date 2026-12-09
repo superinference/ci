@@ -1,7 +1,7 @@
 #!/bin/bash
 # Behavioral handlers — group 00.
 # One behave__<dimension> per dimension; each reports on EVERY live item/field via
-# bh_pass / bh_fail / bh_untestable. Sourced into introspect-behavior.sh (uses its
+# bh_pass / bh_fail / bh_delegated. Sourced into introspect-behavior.sh (uses its
 # helpers: bh_list_items / bh_object_fields / bh_scalar / bh_item_obj / bh_raw and
 # the FRITO env $AMI / $ENV_BASE / $PATH / $HOME / $BH_LIVE).
 
@@ -242,9 +242,9 @@ behave__sessionEnvironment() {
           bh_fail sessionEnvironment fragmentNamePattern "pattern missing <event>/<index>: $val"
         fi ;;
       hookEvents)
-        bh_untestable sessionEnvironment hookEvents "enumerates the session-env hook lifecycle events (setup/sessionstart/cwdchanged/filechanged) consumed inside the bash-session env assembler; not black-box CLI observable — covered white-box in ui common/test/session-environment.test.ts + core/core/test/bash-session-env-u030.test.ts" ;;
+        bh_delegated sessionEnvironment hookEvents "enumerates the session-env hook lifecycle events (setup/sessionstart/cwdchanged/filechanged) consumed inside the bash-session env assembler; not black-box CLI observable — covered white-box in ui common/test/session-environment.test.ts + core/core/test/bash-session-env-u030.test.ts" ;;
       cacheStates)
-        bh_untestable sessionEnvironment cacheStates "internal session-env cache state machine (unloaded/empty/loaded); engine-internal, not black-box observable — covered white-box in ui common/test/session-environment.test.ts" ;;
+        bh_delegated sessionEnvironment cacheStates "internal session-env cache state machine (unloaded/empty/loaded); engine-internal, not black-box observable — covered white-box in ui common/test/session-environment.test.ts" ;;
       note)
         if [ "$val" != "null" ] && [ "$val" != '""' ]; then
           bh_pass sessionEnvironment note "human-readable semantics note present"
@@ -301,7 +301,7 @@ behave__teammateMode() {
 behave__blockingNotifyReasons() {
   local r
   while IFS= read -r r; do [ -z "$r" ] && continue
-    bh_untestable blockingNotifyReasons "$r" "reason the engine emits a blocking notification (permission prompt / user question) during an interactive/detached run; requires a live model turn to surface, so not keyless black-box observable — covered white-box in ui common/test/e2e-peer-permission-notify-u004.test.ts + e2e-ask-user-u078.test.ts"
+    bh_delegated blockingNotifyReasons "$r" "reason the engine emits a blocking notification (permission prompt / user question) during an interactive/detached run; requires a live model turn to surface, so not keyless black-box observable — covered white-box in ui common/test/e2e-peer-permission-notify-u004.test.ts + e2e-ask-user-u078.test.ts"
   done < <(bh_list_items blockingNotifyReasons)
 }
 
@@ -309,7 +309,7 @@ behave__blockingNotifyReasons() {
 behave__envOperations() {
   local o
   while IFS= read -r o; do [ -z "$o" ] && continue
-    bh_untestable envOperations "$o" "env-access-guard operation ($o) checked against the access tier before the engine reads/writes an env var; guard-internal, not exposed as a standalone CLI verb — covered white-box in ui core/core/test/env-access-guard.test.ts"
+    bh_delegated envOperations "$o" "env-access-guard operation ($o) checked against the access tier before the engine reads/writes an env var; guard-internal, not exposed as a standalone CLI verb — covered white-box in ui core/core/test/env-access-guard.test.ts"
   done < <(bh_list_items envOperations)
 }
 
@@ -321,7 +321,7 @@ behave__inspectorTabs() {
     if [ -z "$label" ]; then
       bh_fail inspectorTabs "$t" "inspector tab '$t' has no label"
     else
-      bh_untestable inspectorTabs "$t" "TUI inspector pane ('$label') rendered/selected only inside the interactive Ink TUI; its switching behavior is not observable from a keyless headless CLI — covered white-box in ui cli/test/mcp-inspector.test.ts + repl-components render tests"
+      bh_delegated inspectorTabs "$t" "TUI inspector pane ('$label') rendered/selected only inside the interactive Ink TUI; its switching behavior is not observable from a keyless headless CLI — covered white-box in ui cli/test/mcp-inspector.test.ts + repl-components render tests"
     fi
   done < <(bh_list_items inspectorTabs)
 }
@@ -330,7 +330,7 @@ behave__inspectorTabs() {
 behave__mcpTerminalErrorCodes() {
   local e
   while IFS= read -r e; do [ -z "$e" ] && continue
-    bh_untestable mcpTerminalErrorCodes "$e" "terminal error code the MCP client classifies a transport/spawn failure into; raised only on a real MCP connection fault inside the engine, not black-box CLI observable — defined in ui core/core/src/mcp/client.ts, covered white-box in ui core/core/test/pov-mcp-matrix.test.ts"
+    bh_delegated mcpTerminalErrorCodes "$e" "terminal error code the MCP client classifies a transport/spawn failure into; raised only on a real MCP connection fault inside the engine, not black-box CLI observable — defined in ui core/core/src/mcp/client.ts, covered white-box in ui core/core/test/pov-mcp-matrix.test.ts"
   done < <(bh_list_items mcpTerminalErrorCodes)
 }
 
@@ -338,7 +338,7 @@ behave__mcpTerminalErrorCodes() {
 behave__preventSleepLifecycleKinds() {
   local k
   while IFS= read -r k; do [ -z "$k" ] && continue
-    bh_untestable preventSleepLifecycleKinds "$k" "prevent-sleep power-assertion lifecycle kind ($k) emitted when AMI starts/restarts/stops the OS wake-lock during a long run; requires a live session to fire, not keyless black-box observable — covered white-box in ui common/test/prevent-sleep-lifecycle-uns051.test.ts + cli/test/introspect-prevent-sleep-u276.test.ts"
+    bh_delegated preventSleepLifecycleKinds "$k" "prevent-sleep power-assertion lifecycle kind ($k) emitted when AMI starts/restarts/stops the OS wake-lock during a long run; requires a live session to fire, not keyless black-box observable — covered white-box in ui common/test/prevent-sleep-lifecycle-uns051.test.ts + cli/test/introspect-prevent-sleep-u276.test.ts"
   done < <(bh_list_items preventSleepLifecycleKinds)
 }
 
@@ -346,7 +346,7 @@ behave__preventSleepLifecycleKinds() {
 behave__safetyCheckKinds() {
   local k
   while IFS= read -r k; do [ -z "$k" ] && continue
-    bh_untestable safetyCheckKinds "$k" "safety-check category ($k) the permission/destructive classifier assigns to a tool call before execution; produced inside the engine's permission pipeline, not black-box observable without a live tool call — covered white-box in ui common/test/auto-mode-safety-classifier.test.ts + core/core/test/permissions-*.test.ts"
+    bh_delegated safetyCheckKinds "$k" "safety-check category ($k) the permission/destructive classifier assigns to a tool call before execution; produced inside the engine's permission pipeline, not black-box observable without a live tool call — covered white-box in ui common/test/auto-mode-safety-classifier.test.ts + core/core/test/permissions-*.test.ts"
   done < <(bh_list_items safetyCheckKinds)
 }
 
@@ -356,13 +356,13 @@ behave__startupGuards() {
   while IFS= read -r g; do [ -z "$g" ] && continue
     case "$g" in
       node-version)
-        bh_untestable startupGuards node-version "exits 1 when the Node major is < 18; the CI host runs a supported Node, so the guard path cannot be triggered keyless without a downgraded runtime — covered white-box in ui cli/test/node-version-guard.test.ts" ;;
+        bh_delegated startupGuards node-version "exits 1 when the Node major is < 18; the CI host runs a supported Node, so the guard path cannot be triggered keyless without a downgraded runtime — covered white-box in ui cli/test/node-version-guard.test.ts" ;;
       build-expiry)
-        bh_untestable startupGuards build-expiry "exits 1 when the embedded build timestamp is > 30 days old; cannot be triggered without an aged build artifact, so not reachable from a fresh bundle keyless — covered white-box in ui cli/test/cli.test.ts (build-expiry path)" ;;
+        bh_delegated startupGuards build-expiry "exits 1 when the embedded build timestamp is > 30 days old; cannot be triggered without an aged build artifact, so not reachable from a fresh bundle keyless — covered white-box in ui cli/test/cli.test.ts (build-expiry path)" ;;
       heap-ceiling)
-        bh_untestable startupGuards heap-ceiling "appends --max-old-space-size to a CHILD process's NODE_OPTIONS when containerized / AMI_MAX_OLD_SPACE_MB is set; mutates spawned-child env, not reflected in --introspect, so not black-box observable from the parent — covered white-box in ui cli/test/heap-guard.test.ts" ;;
+        bh_delegated startupGuards heap-ceiling "appends --max-old-space-size to a CHILD process's NODE_OPTIONS when containerized / AMI_MAX_OLD_SPACE_MB is set; mutates spawned-child env, not reflected in --introspect, so not black-box observable from the parent — covered white-box in ui cli/test/heap-guard.test.ts" ;;
       *)
-        bh_untestable startupGuards "$g" "process-startup guard ($g) that fires only under a hostile launch condition; not reachable keyless from a healthy bundle — covered white-box in ui cli/test startup-guard tests" ;;
+        bh_delegated startupGuards "$g" "process-startup guard ($g) that fires only under a hostile launch condition; not reachable keyless from a healthy bundle — covered white-box in ui cli/test startup-guard tests" ;;
     esac
   done < <(bh_list_items startupGuards)
 }

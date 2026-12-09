@@ -1,7 +1,7 @@
 #!/bin/bash
 # Behavioral handlers — group 09.
 # One behave__<dimension> per dimension; every live item/field reported via
-# bh_pass / bh_fail / bh_untestable (see introspect-behavior.sh for the contract).
+# bh_pass / bh_fail / bh_delegated (see introspect-behavior.sh for the contract).
 #
 # Dimensions handled here:
 #   reviewEffortLevels terminalIdentity connectionLiveness parityFeatureKnobs
@@ -28,7 +28,7 @@ _g09_introspect() {
 behave__reviewEffortLevels() {
   local lvl
   while IFS= read -r lvl; do [ -z "$lvl" ] && continue
-    bh_untestable reviewEffortLevels "$lvl" \
+    bh_delegated reviewEffortLevels "$lvl" \
       "/review effort scale: a valid level triggers a model review (not keyless) and the invalid-effort path renders only the error text, not the enum; covered white-box in ui common/test/slash-review-enhancements-u-slash2.test.ts + code-review-skill-rubric-u-skill-code-review-w127.test.ts"
   done < <(bh_list_items reviewEffortLevels)
 }
@@ -214,7 +214,7 @@ behave__startupMigrations() {
 behave__agentMemoryScopes() {
   local s
   while IFS= read -r s; do [ -z "$s" ] && continue
-    bh_untestable agentMemoryScopes "$s" \
+    bh_delegated agentMemoryScopes "$s" \
       "agent-memory write scope: selects the memory file location, only observable by running a memory-writing turn (model inference) and inspecting disk; covered white-box in ui common/test/memory-path.test.ts + memory-dir-setting.test.ts"
   done < <(bh_list_items agentMemoryScopes)
 }
@@ -225,7 +225,7 @@ behave__agentMemoryScopes() {
 behave__dangerousShellSettings() {
   local k
   while IFS= read -r k; do [ -z "$k" ] && continue
-    bh_untestable dangerousShellSettings "$k" \
+    bh_delegated dangerousShellSettings "$k" \
       "shell-executing settings key flagged by the managed-settings security review; its dangerous-ness is enforced inside the settings loader, not observable from a keyless launch; covered white-box in ui core/core/test/settings-guard.test.ts (DANGEROUS_SHELL_SETTINGS)"
   done < <(bh_list_items dangerousShellSettings)
 }
@@ -236,7 +236,7 @@ behave__dangerousShellSettings() {
 behave__fuzzyMatchStrategies() {
   local s
   while IFS= read -r s; do [ -z "$s" ] && continue
-    bh_untestable fuzzyMatchStrategies "$s" \
+    bh_delegated fuzzyMatchStrategies "$s" \
       "file_edit fuzzy-match fallback strategy; only reachable inside a file_edit tool run during a turn, not from a keyless CLI invocation; covered white-box in ui common/test/fuzzy-score.test.ts"
   done < <(bh_list_items fuzzyMatchStrategies)
 }
@@ -245,7 +245,7 @@ behave__fuzzyMatchStrategies() {
 behave__mcpElicitationActions() {
   local a
   while IFS= read -r a; do [ -z "$a" ] && continue
-    bh_untestable mcpElicitationActions "$a" \
+    bh_delegated mcpElicitationActions "$a" \
       "MCP elicitation response action; emitted only when an MCP server elicits input during a session, not keyless-observable; covered white-box in ui common/test/mcp-elicitation.test.ts + mcp-elicitation-runner.test.ts"
   done < <(bh_list_items mcpElicitationActions)
 }
@@ -254,7 +254,7 @@ behave__mcpElicitationActions() {
 behave__passthroughHookEvents() {
   local e
   while IFS= read -r e; do [ -z "$e" ] && continue
-    bh_untestable passthroughHookEvents "$e" \
+    bh_delegated passthroughHookEvents "$e" \
       "hook lifecycle event; emitted by the engine during a session (prompt/turn/tool/command phases), not keyless-observable; covered white-box in ui common/test/hook-response.test.ts + event-processor-u203-hooks-health.test.ts"
   done < <(bh_list_items passthroughHookEvents)
 }
@@ -267,7 +267,7 @@ behave__providerManagedEnvVars() {
   local v
   while IFS= read -r v; do [ -z "$v" ] && continue
     if printf '%s' "$v" | grep -qE '^[A-Z][A-Z0-9_]*$'; then
-      bh_untestable providerManagedEnvVars "$v" \
+      bh_delegated providerManagedEnvVars "$v" \
         "provider-managed env var ($v is well-formed UPPER_SNAKE): its effect is provider auth/resolution, which needs a configured provider or a turn — verified not reflected in --introspect when set; covered white-box in ui common/test/provider-config-u053-w74-apikeyhelper-settings.test.ts"
     else
       bh_fail providerManagedEnvVars "$v" "env var name is not UPPER_SNAKE_CASE: $v"
@@ -282,7 +282,7 @@ behave__providerManagedEnvVars() {
 behave__settingsLayerOrder() {
   local l
   while IFS= read -r l; do [ -z "$l" ] && continue
-    bh_untestable settingsLayerOrder "$l" \
+    bh_delegated settingsLayerOrder "$l" \
       "settings cascade layer: its precedence is resolved inside the settings merger (requires two conflicting layers to observe which wins), not a keyless per-item observation; covered white-box in ui common/test/settings-cascade-u056.test.ts + settings-normalize-merge-u468.test.ts"
   done < <(bh_list_items settingsLayerOrder)
 }
@@ -295,7 +295,7 @@ behave__settingsLayerOrder() {
 behave__themes() {
   local t
   while IFS= read -r t; do [ -z "$t" ] && continue
-    bh_untestable themes "$t" \
+    bh_delegated themes "$t" \
       "TUI palette id honored by resolveThemeByName: the palette only shows in the rendered TUI (AMI_THEME sets it silently and does not appear in --introspect), so it is not keyless black-box observable; covered white-box in ui common/test/theme-store-u004.test.ts + cli/test/repl-theme-c-parity.test.ts"
   done < <(bh_list_items themes)
 }

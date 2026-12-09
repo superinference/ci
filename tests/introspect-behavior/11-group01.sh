@@ -6,7 +6,7 @@
 #   startupWarnings
 #
 # Sourced into introspect-behavior.sh; may use its helpers (bh_list_items,
-# bh_object_fields, bh_scalar, bh_item_obj, bh_raw, bh_pass/bh_fail/bh_untestable)
+# bh_object_fields, bh_scalar, bh_item_obj, bh_raw, bh_pass/bh_fail/bh_delegated)
 # and the FRITO env ($AMI, $ENV_BASE, $PATH, $HOME, $BH_LIVE).
 
 # Re-run `ami --introspect` with EXTRA env assignments and echo a jq filter over the
@@ -65,7 +65,7 @@ behave__autoModeCircuit() {
           bh_fail autoModeCircuit "$fld" "circuit reports tripped=$val on a fresh launch with no recorded failures"
         fi ;;
       *)
-        bh_untestable autoModeCircuit "$fld" "breaker internals not black-box observable keyless; covered white-box in ui cli/test/config-resolver-auto-mode-circuit-breaker-u032-w94.test.ts" ;;
+        bh_delegated autoModeCircuit "$fld" "breaker internals not black-box observable keyless; covered white-box in ui cli/test/config-resolver-auto-mode-circuit-breaker-u032-w94.test.ts" ;;
     esac
   done < <(bh_object_fields autoModeCircuit)
 }
@@ -105,7 +105,7 @@ behave__ideAutoConnect() {
           bh_fail ideAutoConnect "$fld" "configKey $val is not a settable key in --settings-schema"
         fi ;;
       *)
-        bh_untestable ideAutoConnect "$fld" "field not black-box observable; covered white-box in ui common/test (IDE auto-connect waterfall)" ;;
+        bh_delegated ideAutoConnect "$fld" "field not black-box observable; covered white-box in ui common/test (IDE auto-connect waterfall)" ;;
     esac
   done < <(bh_object_fields ideAutoConnect)
 }
@@ -132,7 +132,7 @@ behave__pluginStartupReconcile() {
       *)
         # autoRunsOnStartup / bothModes / signal — describe the pre-agent-loop startup
         # reconcile, which runs before any observable surface and is not reachable keyless.
-        bh_untestable pluginStartupReconcile "$fld" "on-launch reconcile behavior runs before any black-box surface; covered white-box in ui common/test/plugin-startup-check.test.ts + plugin-commands-reconcile-refresh-u014.test.ts" ;;
+        bh_delegated pluginStartupReconcile "$fld" "on-launch reconcile behavior runs before any black-box surface; covered white-box in ui common/test/plugin-startup-check.test.ts + plugin-commands-reconcile-refresh-u014.test.ts" ;;
     esac
   done < <(bh_object_fields pluginStartupReconcile)
 }
@@ -152,7 +152,7 @@ behave__sessionOwnership() {
       *)
         # monotonicFence / pidReuseSafeProbe / probeOutcomes / failsClosedOnIndeterminate
         # are engine/OS-level session-fencing internals, not black-box observable keyless.
-        bh_untestable sessionOwnership "$fld" "session-fence internals not black-box observable keyless; covered white-box in ui core/core/test/session-ownership-fence-orca.test.ts + process-identity-orca.test.ts" ;;
+        bh_delegated sessionOwnership "$fld" "session-fence internals not black-box observable keyless; covered white-box in ui core/core/test/session-ownership-fence-orca.test.ts + process-identity-orca.test.ts" ;;
     esac
   done < <(bh_object_fields sessionOwnership)
 }
@@ -203,7 +203,7 @@ behave__telemetryJournal() {
       recordTypes|crossAgent|reRepricedFromModel)
         # Record-type taxonomy + cross-agent aggregation + model-repricing are properties
         # of the journal READER over written sessions (needs a recorded session / inference).
-        bh_untestable telemetryJournal "$fld" "journal-write/reader property, not observable keyless; covered white-box in ui common/test/usage-journal-reader.test.ts + usage-journal-crosssession.test.ts" ;;
+        bh_delegated telemetryJournal "$fld" "journal-write/reader property, not observable keyless; covered white-box in ui common/test/usage-journal-reader.test.ts + usage-journal-crosssession.test.ts" ;;
       *)
         if [ -n "$val" ] && [ "$val" != "null" ]; then
           bh_pass telemetryJournal "$fld" "field present and non-null ($fld)"
@@ -219,7 +219,7 @@ behave__telemetryJournal() {
 behave__cacheMissCauses() {
   local c
   while IFS= read -r c; do [ -z "$c" ] && continue
-    bh_untestable cacheMissCauses "$c" "engine-internal prompt-cache invalidation reason (emitted by the cost tracker, not CLI-observable keyless); covered white-box in ui core/core/test/cache-miss-diagnostics.test.ts"
+    bh_delegated cacheMissCauses "$c" "engine-internal prompt-cache invalidation reason (emitted by the cost tracker, not CLI-observable keyless); covered white-box in ui core/core/test/cache-miss-diagnostics.test.ts"
   done < <(bh_list_items cacheMissCauses)
 }
 
@@ -227,7 +227,7 @@ behave__cacheMissCauses() {
 behave__envRejectReasons() {
   local r
   while IFS= read -r r; do [ -z "$r" ] && continue
-    bh_untestable envRejectReasons "$r" "env-loader rejection category decided inside the engine's env-protection path (not surfaced keyless); covered white-box in ui core/core/test/env-protection.test.ts + common/test/env-loader.test.ts"
+    bh_delegated envRejectReasons "$r" "env-loader rejection category decided inside the engine's env-protection path (not surfaced keyless); covered white-box in ui core/core/test/env-protection.test.ts + common/test/env-loader.test.ts"
   done < <(bh_list_items envRejectReasons)
 }
 
@@ -235,7 +235,7 @@ behave__envRejectReasons() {
 behave__logTiers() {
   local t
   while IFS= read -r t; do [ -z "$t" ] && continue
-    bh_untestable logTiers "$t" "internal log/prompt provenance tier enforced by the env-access/log guards (not CLI-observable keyless); covered white-box in ui core/core/test/env-access-guard.test.ts + ui-log-guard.test.ts"
+    bh_delegated logTiers "$t" "internal log/prompt provenance tier enforced by the env-access/log guards (not CLI-observable keyless); covered white-box in ui core/core/test/env-access-guard.test.ts + ui-log-guard.test.ts"
   done < <(bh_list_items logTiers)
 }
 
@@ -243,7 +243,7 @@ behave__logTiers() {
 behave__mcpTransports() {
   local t
   while IFS= read -r t; do [ -z "$t" ] && continue
-    bh_untestable mcpTransports "$t" "MCP transport discriminant resolved inside the MCP client at connect time (needs a live MCP server, not keyless-observable); covered white-box in ui core/core/test/mcp-client.test.ts"
+    bh_delegated mcpTransports "$t" "MCP transport discriminant resolved inside the MCP client at connect time (needs a live MCP server, not keyless-observable); covered white-box in ui core/core/test/mcp-client.test.ts"
   done < <(bh_list_items mcpTransports)
 }
 
@@ -251,7 +251,7 @@ behave__mcpTransports() {
 behave__preventSleepModes() {
   local m
   while IFS= read -r m; do [ -z "$m" ] && continue
-    bh_untestable preventSleepModes "$m" "OS wake-lock scope engaged during an active engine run (not observable from a keyless invocation); covered white-box in ui common/test/prevent-sleep-u276.test.ts + e2e-prevent-sleep-engine-u276.test.ts"
+    bh_delegated preventSleepModes "$m" "OS wake-lock scope engaged during an active engine run (not observable from a keyless invocation); covered white-box in ui common/test/prevent-sleep-u276.test.ts + e2e-prevent-sleep-engine-u276.test.ts"
   done < <(bh_list_items preventSleepModes)
 }
 
@@ -260,7 +260,7 @@ behave__preventSleepModes() {
 behave__securityPatterns() {
   local p
   while IFS= read -r p; do [ -z "$p" ] && continue
-    bh_untestable securityPatterns "$p" "code-scan detection rule applied by the security scanner over code (fires during tool use/review, not keyless-observable); covered white-box in ui core/core/test/code-security-patterns.test.ts"
+    bh_delegated securityPatterns "$p" "code-scan detection rule applied by the security scanner over code (fires during tool use/review, not keyless-observable); covered white-box in ui core/core/test/code-security-patterns.test.ts"
   done < <(bh_list_items securityPatterns)
 }
 
@@ -293,7 +293,7 @@ behave__startupWarnings() {
           attribution-auto-suppressed) ptr="ui cli/test/startup-notices-attribution-uns073.test.ts" ;;
           *)                      ptr="ui cli/test/startup-notices.test.ts" ;;
         esac
-        bh_untestable startupWarnings "$w" "fires only in the full launch path (post-arg-parse TUI/engine startup, gated on cwd/sandbox/managed-config/stdin/env conditions) — not reachable from a keyless --version/--introspect/--help short-circuit; covered white-box in $ptr" ;;
+        bh_delegated startupWarnings "$w" "fires only in the full launch path (post-arg-parse TUI/engine startup, gated on cwd/sandbox/managed-config/stdin/env conditions) — not reachable from a keyless --version/--introspect/--help short-circuit; covered white-box in $ptr" ;;
     esac
   done < <(bh_list_items startupWarnings)
 }

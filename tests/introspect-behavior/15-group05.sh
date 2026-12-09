@@ -1,7 +1,7 @@
 #!/bin/bash
 # Behavioral handlers — group 05.
 # One behave__<dimension> per dimension; each reports on EVERY live item/field via
-# bh_pass / bh_fail / bh_untestable. Sourced into introspect-behavior.sh (uses its
+# bh_pass / bh_fail / bh_delegated. Sourced into introspect-behavior.sh (uses its
 # helpers: bh_list_items / bh_object_fields / bh_scalar / bh_item_obj / bh_raw and
 # the FRITO env $AMI / $ENV_BASE / $PATH / $HOME / $BH_LIVE).
 #
@@ -84,7 +84,7 @@ behave__bashHeadlessRender() {
       heuristicSignals|collapses|sideBandMetadata|blockedReasons|quiescenceStates)
         # Internal taxonomy of what the headless renderer detects/collapses/blocks on.
         if [ "$(jq -r '.bashHeadlessRender["'"$fld"'"]|type' "$BH_LIVE")" = "array" ]; then
-          bh_untestable bashHeadlessRender "$fld" "engine-internal headless-render taxonomy ($(jq '.bashHeadlessRender["'"$fld"'"]|length' "$BH_LIVE") tokens); only exercised by running the bash tool against a live TUI program through the engine, not keyless-observable; covered white-box in ui core/core/test/bash-headless-render.test.ts (manifest shape in cli/test/bash-headless-render-introspect.test.ts)"
+          bh_delegated bashHeadlessRender "$fld" "engine-internal headless-render taxonomy ($(jq '.bashHeadlessRender["'"$fld"'"]|length' "$BH_LIVE") tokens); only exercised by running the bash tool against a live TUI program through the engine, not keyless-observable; covered white-box in ui core/core/test/bash-headless-render.test.ts (manifest shape in cli/test/bash-headless-render-introspect.test.ts)"
         else bh_fail bashHeadlessRender "$fld" "expected array taxonomy, got $val"; fi ;;
       *)
         bh_pass bashHeadlessRender "$fld" "field present ($val)" ;;
@@ -295,7 +295,7 @@ behave__activeConfigSources() {
 behave__compactionSummaryStreamModes() {
   local m
   while IFS= read -r m; do [ -z "$m" ] && continue
-    bh_untestable compactionSummaryStreamModes "$m" "context-compaction summary stream phase (SUMMARY_STREAM_MODES '$m'); emitted only during an active LLM compaction request/response cycle inside the engine — not keyless-observable; covered white-box in ui common/test/compaction-progress.test.ts"
+    bh_delegated compactionSummaryStreamModes "$m" "context-compaction summary stream phase (SUMMARY_STREAM_MODES '$m'); emitted only during an active LLM compaction request/response cycle inside the engine — not keyless-observable; covered white-box in ui common/test/compaction-progress.test.ts"
   done < <(bh_list_items compactionSummaryStreamModes)
 }
 
@@ -336,16 +336,16 @@ behave__experimentalEnvFlags() {
       if [ "$res" = "delta" ]; then
         bh_pass experimentalEnvFlags "$f" "setting $f alters keyless --introspect output (black-box observable env knob; affects $affects)"
       else
-        bh_untestable experimentalEnvFlags "$f" "affects $affects; toggling $f (1/0) yields no keyless --introspect delta — runtime/TUI/engine-loop effect only, not black-box observable; exercised white-box in the ui core/common test suite"
+        bh_delegated experimentalEnvFlags "$f" "affects $affects; toggling $f (1/0) yields no keyless --introspect delta — runtime/TUI/engine-loop effect only, not black-box observable; exercised white-box in the ui core/common test suite"
       fi
     else
       case "$f" in
         *use-system-ca*|*use-openssl-ca*)
-          bh_untestable experimentalEnvFlags "$f" "Node runtime option (execArgv/NODE_OPTIONS), not a settable AMI env var; opts the proxy/mTLS dispatcher into the OS trust store — effect is in the network dispatcher, not keyless --introspect" ;;
+          bh_delegated experimentalEnvFlags "$f" "Node runtime option (execArgv/NODE_OPTIONS), not a settable AMI env var; opts the proxy/mTLS dispatcher into the OS trust store — effect is in the network dispatcher, not keyless --introspect" ;;
         *_COMMAND|DISABLE_*|SUPERINFERENCE_FEATURE_*|*'<'*)
-          bh_untestable experimentalEnvFlags "$f" "templated env-var family (<NAME> placeholder); no single literal var to toggle — gates a named runtime feature/command (affects $affects), not surfaced in keyless --introspect" ;;
+          bh_delegated experimentalEnvFlags "$f" "templated env-var family (<NAME> placeholder); no single literal var to toggle — gates a named runtime feature/command (affects $affects), not surfaced in keyless --introspect" ;;
         *)
-          bh_untestable experimentalEnvFlags "$f" "affects $affects; non-literal flag not toggleable as a single plain env var; runtime-only effect, covered white-box in the ui test suite" ;;
+          bh_delegated experimentalEnvFlags "$f" "affects $affects; non-literal flag not toggleable as a single plain env var; runtime-only effect, covered white-box in the ui test suite" ;;
       esac
     fi
   done < <(bh_list_items experimentalEnvFlags)
@@ -390,7 +390,7 @@ behave__modelProviderStrings() {
 behave__promptScopes() {
   local s
   while IFS= read -r s; do [ -z "$s" ] && continue
-    bh_untestable promptScopes "$s" "prompt-breadth scope (PROMPT_SCOPES '$s') assigned by the heuristic prompt categorizer from the submitted prompt to steer retrieval; not surfaced in keyless --introspect and the categorizer runs on inference input — covered white-box in ui core/core/test/prompt-categorizer.test.ts + pov-prompt-categorizer-matrix.test.ts"
+    bh_delegated promptScopes "$s" "prompt-breadth scope (PROMPT_SCOPES '$s') assigned by the heuristic prompt categorizer from the submitted prompt to steer retrieval; not surfaced in keyless --introspect and the categorizer runs on inference input — covered white-box in ui core/core/test/prompt-categorizer.test.ts + pov-prompt-categorizer-matrix.test.ts"
   done < <(bh_list_items promptScopes)
 }
 
@@ -398,7 +398,7 @@ behave__promptScopes() {
 behave__sessionGrantScopes() {
   local s
   while IFS= read -r s; do [ -z "$s" ] && continue
-    bh_untestable sessionGrantScopes "$s" "session permission-grant scope (SESSION_GRANT_SCOPES '$s'); only exercised when granting a permission in the interactive dialog, not keyless-observable — covered white-box in ui core/core/test/permissions.test.ts + permissions-decision-reason.test.ts"
+    bh_delegated sessionGrantScopes "$s" "session permission-grant scope (SESSION_GRANT_SCOPES '$s'); only exercised when granting a permission in the interactive dialog, not keyless-observable — covered white-box in ui core/core/test/permissions.test.ts + permissions-decision-reason.test.ts"
   done < <(bh_list_items sessionGrantScopes)
 }
 
@@ -406,6 +406,6 @@ behave__sessionGrantScopes() {
 behave__taskTerminalStatus() {
   local s
   while IFS= read -r s; do [ -z "$s" ] && continue
-    bh_untestable taskTerminalStatus "$s" "terminal background-task state (TASK_TERMINAL_STATUS '$s'); only reached by running a task through the engine/ProcessManager, not keyless-observable — covered white-box in ui core/core/test/flow-manager.test.ts (isTerminalTaskStatus) + process-manager-u031-w71.test.ts"
+    bh_delegated taskTerminalStatus "$s" "terminal background-task state (TASK_TERMINAL_STATUS '$s'); only reached by running a task through the engine/ProcessManager, not keyless-observable — covered white-box in ui core/core/test/flow-manager.test.ts (isTerminalTaskStatus) + process-manager-u031-w71.test.ts"
   done < <(bh_list_items taskTerminalStatus)
 }

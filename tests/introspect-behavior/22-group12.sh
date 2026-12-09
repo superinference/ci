@@ -4,7 +4,7 @@
 #   runtimeTooling syntaxHighlight bedrockAuth envAccessTiers hookTiers mcpServeMethods
 #   pinCategories runResultSummaryFields shortFlagAliases usageViews
 #
-# Each handler reports on EVERY live item/field via bh_pass / bh_fail / bh_untestable.
+# Each handler reports on EVERY live item/field via bh_pass / bh_fail / bh_delegated.
 # Keyless only: --introspect consistency, env toggles reflected in --introspect, flag
 # acceptance (`--flag val --version`), and the stdio `ami mcp serve` JSON-RPC server —
 # no path triggers model inference.
@@ -240,7 +240,7 @@ behave__syntaxHighlight() {
 behave__bedrockAuth() {
   local e
   while IFS= read -r e; do [ -z "$e" ] && continue
-    bh_untestable bedrockAuth "$e" "AWS Bedrock auth/endpoint/region/model affordance — its effect only manifests on a live Bedrock inference call (needs AWS creds, not keyless); documented shape + resolution covered white-box in ui core/core/test/bedrock-auth-affordances-u665.test.ts and core/core/test/bedrock.test.ts"
+    bh_delegated bedrockAuth "$e" "AWS Bedrock auth/endpoint/region/model affordance — its effect only manifests on a live Bedrock inference call (needs AWS creds, not keyless); documented shape + resolution covered white-box in ui core/core/test/bedrock-auth-affordances-u665.test.ts and core/core/test/bedrock.test.ts"
   done < <(bh_list_items bedrockAuth)
 }
 
@@ -248,7 +248,7 @@ behave__bedrockAuth() {
 behave__envAccessTiers() {
   local t
   while IFS= read -r t; do [ -z "$t" ] && continue
-    bh_untestable envAccessTiers "$t" "env-access-guard precedence tier (how env reads are gated/ordered inside the engine) — not surfaced as a black-box CLI observation; covered white-box in ui core/core/test/env-access-guard.test.ts"
+    bh_delegated envAccessTiers "$t" "env-access-guard precedence tier (how env reads are gated/ordered inside the engine) — not surfaced as a black-box CLI observation; covered white-box in ui core/core/test/env-access-guard.test.ts"
   done < <(bh_list_items envAccessTiers)
 }
 
@@ -256,7 +256,7 @@ behave__envAccessTiers() {
 behave__hookTiers() {
   local t
   while IFS= read -r t; do [ -z "$t" ] && continue
-    bh_untestable hookTiers "$t" "hook-protection precedence tier (order hooks of each origin run in) — engine-internal, not black-box CLI observable; covered white-box in ui core/core/test/hook-protection.test.ts"
+    bh_delegated hookTiers "$t" "hook-protection precedence tier (order hooks of each origin run in) — engine-internal, not black-box CLI observable; covered white-box in ui core/core/test/hook-protection.test.ts"
   done < <(bh_list_items hookTiers)
 }
 
@@ -316,7 +316,7 @@ behave__mcpServeMethods() {
 behave__pinCategories() {
   local c
   while IFS= read -r c; do [ -z "$c" ] && continue
-    bh_untestable pinCategories "$c" "env-protection pin category (why a given env var is integrity-pinned: policy/code_loading/telemetry/dynamic_policy) — engine-internal classification, not a black-box CLI observation; covered white-box in ui core/core/test/env-protection.test.ts"
+    bh_delegated pinCategories "$c" "env-protection pin category (why a given env var is integrity-pinned: policy/code_loading/telemetry/dynamic_policy) — engine-internal classification, not a black-box CLI observation; covered white-box in ui core/core/test/env-protection.test.ts"
   done < <(bh_list_items pinCategories)
 }
 
@@ -324,7 +324,7 @@ behave__pinCategories() {
 behave__runResultSummaryFields() {
   local f
   while IFS= read -r f; do [ -z "$f" ] && continue
-    bh_untestable runResultSummaryFields "$f" "field is emitted only on a completed run's terminal done summary (requires a real model/inference run to populate durations, tokens, exitReason, …) — not reachable keyless; covered white-box in ui common/test/run-result-u004.test.ts (and run-result-permission-denials-w90.test.ts for permission-denial fields)"
+    bh_delegated runResultSummaryFields "$f" "field is emitted only on a completed run's terminal done summary (requires a real model/inference run to populate durations, tokens, exitReason, …) — not reachable keyless; covered white-box in ui common/test/run-result-u004.test.ts (and run-result-permission-denials-w90.test.ts for permission-denial fields)"
   done < <(bh_list_items runResultSummaryFields)
 }
 
@@ -388,7 +388,7 @@ behave__shortFlagAliases() {
 behave__usageViews() {
   local v
   while IFS= read -r v; do [ -z "$v" ] && continue
-    bh_untestable usageViews "$v" "a view tab inside the interactive Usage inspector, reached by ←/→ navigation within the TUI (no keyless per-view CLI selector; /usage opens the inspector, it cannot print a single view non-interactively) — covered white-box in ui cli/test/inspector-usage-charts.test.ts and cli/test/e2e-pty-usage-history.test.ts"
+    bh_delegated usageViews "$v" "a view tab inside the interactive Usage inspector, reached by ←/→ navigation within the TUI (no keyless per-view CLI selector; /usage opens the inspector, it cannot print a single view non-interactively) — covered white-box in ui cli/test/inspector-usage-charts.test.ts and cli/test/e2e-pty-usage-history.test.ts"
   done < <(bh_list_items usageViews)
 }
 

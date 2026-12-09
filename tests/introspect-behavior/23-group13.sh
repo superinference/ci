@@ -1,7 +1,7 @@
 #!/bin/bash
 # Behavioral handlers — group 13.
 # Covers 14 introspect dimensions. Each handler reports on EVERY live item/field
-# via bh_pass / bh_fail / bh_untestable (see introspect-behavior.sh for the contract).
+# via bh_pass / bh_fail / bh_delegated (see introspect-behavior.sh for the contract).
 #
 # Handlers are keyless: they assert behavior via CLI flag acceptance, env-var toggles
 # observed through `ami --introspect`, and manifest self-consistency. Items whose
@@ -51,11 +51,11 @@ behave__agentSupervision() {
           bh_fail agentSupervision "$fld" "startGraceMs not a positive integer: $val"
         fi ;;
       turnStopReasons)
-        bh_untestable agentSupervision "$fld" "turn-stop classification vocabulary (AGENT_TURN_STOP_REASONS) is assigned by the supervisor inside the engine when a supervised child's turn ends — not observable from a keyless one-shot CLI call — covered white-box in ui common/test/supervision-turn-stop.test.ts" ;;
+        bh_delegated agentSupervision "$fld" "turn-stop classification vocabulary (AGENT_TURN_STOP_REASONS) is assigned by the supervisor inside the engine when a supervised child's turn ends — not observable from a keyless one-shot CLI call — covered white-box in ui common/test/supervision-turn-stop.test.ts" ;;
       dispatchSettlements)
-        bh_untestable agentSupervision "$fld" "dispatch settlement outcomes (failed/circuit_broken) are produced by the dispatch circuit breaker during a live spawn run — not keyless-observable — covered white-box in ui common/test/supervision-turn-stop.test.ts" ;;
+        bh_delegated agentSupervision "$fld" "dispatch settlement outcomes (failed/circuit_broken) are produced by the dispatch circuit breaker during a live spawn run — not keyless-observable — covered white-box in ui common/test/supervision-turn-stop.test.ts" ;;
       event)
-        bh_untestable agentSupervision "$fld" "agent_turn_stop is an engine-emitted EngineEvent raised to the parent when a child turn stops; its emission requires a running supervised child, not a keyless CLI call — covered white-box in ui common/test/event-processor-agent-turn-stop.test.ts" ;;
+        bh_delegated agentSupervision "$fld" "agent_turn_stop is an engine-emitted EngineEvent raised to the parent when a child turn stops; its emission requires a running supervised child, not a keyless CLI call — covered white-box in ui common/test/event-processor-agent-turn-stop.test.ts" ;;
       *)
         bh_pass agentSupervision "$fld" "field present ($val)" ;;
     esac
@@ -94,11 +94,11 @@ behave__fleetModel() {
           bh_fail fleetModel "$fld" "buckets never used by any status: $orphan"
         fi ;;
       livenessStates)
-        bh_untestable fleetModel "$fld" "agent liveness states (live/unverifiable/settled) are assigned by the fleet attention tracker from evidence during a live multi-agent session — not keyless-observable — covered white-box in ui common/test/event-processor-fleet-attention.test.ts + core/core/test/attention-policy.test.ts" ;;
+        bh_delegated fleetModel "$fld" "agent liveness states (live/unverifiable/settled) are assigned by the fleet attention tracker from evidence during a live multi-agent session — not keyless-observable — covered white-box in ui common/test/event-processor-fleet-attention.test.ts + core/core/test/attention-policy.test.ts" ;;
       finishDropCauses)
-        bh_untestable fleetModel "$fld" "finish-drop causes explain why a completed-turn attention signal was suppressed inside the attention policy engine — only reachable with live fleet state, not a keyless CLI call — covered white-box in ui core/core/test/attention-policy.test.ts + common/test/event-processor-fleet-attention.test.ts" ;;
+        bh_delegated fleetModel "$fld" "finish-drop causes explain why a completed-turn attention signal was suppressed inside the attention policy engine — only reachable with live fleet state, not a keyless CLI call — covered white-box in ui core/core/test/attention-policy.test.ts + common/test/event-processor-fleet-attention.test.ts" ;;
       deferredSurfaces)
-        bh_untestable fleetModel "$fld" "deferred consuming surfaces (/attention-log, fleet-view, needs-you-inbox) are forward-declared foundation owned by later waves; nothing is wired for the keyless CLI to observe yet — tracked white-box alongside common/test/event-processor-fleet-attention.test.ts" ;;
+        bh_delegated fleetModel "$fld" "deferred consuming surfaces (/attention-log, fleet-view, needs-you-inbox) are forward-declared foundation owned by later waves; nothing is wired for the keyless CLI to observe yet — tracked white-box alongside common/test/event-processor-fleet-attention.test.ts" ;;
       *)
         bh_pass fleetModel "$fld" "field present ($(jq -c '.fleetModel["'"$fld"'"]' "$BH_LIVE"))" ;;
     esac
@@ -205,7 +205,7 @@ behave__teammateExecution() {
         # and asserting acceptance would paper over the real discrepancy. Until
         # #39 is fixed (align TEAMMATE_EXECUTION_MODES with what the resolver
         # accepts), this field is not black-box verifiable without encoding the bug.
-        bh_untestable teammateExecution "$fld" "KNOWN BUG superinference/ui#39: advertised modes ($val) include the phantom mode 'panes' that the --teammate-mode resolver rejects, so a 'every advertised mode is accepted' round-trip cannot pass without encoding the bug — not keyless-testable until #39 aligns the advertised catalog with the resolver" ;;
+        bh_delegated teammateExecution "$fld" "KNOWN BUG superinference/ui#39: advertised modes ($val) include the phantom mode 'panes' that the --teammate-mode resolver rejects, so a 'every advertised mode is accepted' round-trip cannot pass without encoding the bug — not keyless-testable until #39 aligns the advertised catalog with the resolver" ;;
       backends)
         # The resolved backend must be one of the advertised backend types.
         if jq -e '.teammateExecution as $t | ($t.backends|index($t.resolved.resolved))!=null' "$BH_LIVE" >/dev/null; then
@@ -228,7 +228,7 @@ behave__teammateExecution() {
             and (($t.resolved.mode|length)>0)' "$BH_LIVE" >/dev/null; then
           selfconsistent="yes"
         fi
-        bh_untestable teammateExecution "$fld" "descriptor is shape-self-consistent=$selfconsistent (resolved∈backends, supported boolean, mode non-empty: $val); the mode-override aspect is NOT keyless-verifiable due to KNOWN BUG superinference/ui#39 — resolved.mode ignores the --teammate-mode / CLAUDE_CODE_TEAMMATE_MODE override and always echoes the baseline mode, so asserting env reflection would fail; tracked in #39" ;;
+        bh_delegated teammateExecution "$fld" "descriptor is shape-self-consistent=$selfconsistent (resolved∈backends, supported boolean, mode non-empty: $val); the mode-override aspect is NOT keyless-verifiable due to KNOWN BUG superinference/ui#39 — resolved.mode ignores the --teammate-mode / CLAUDE_CODE_TEAMMATE_MODE override and always echoes the baseline mode, so asserting env reflection would fail; tracked in #39" ;;
       inProcessFallbackActive)
         if echo "$val" | jq -e 'type=="boolean"' >/dev/null 2>&1; then
           bh_pass teammateExecution "$fld" "boolean latch for the auto-mode in-process fallback ($val)"
@@ -270,7 +270,7 @@ behave__teammateExecution() {
 behave__blockedResources() {
   local r
   while IFS= read -r r; do [ -z "$r" ] && continue
-    bh_untestable blockedResources "$r" "safe-mode admission category (BLOCKED_RESOURCES, core/core/src/safe-mode.ts): the denial fires inside the engine's trust/safe-mode gate when the cwd is untrusted (dropping project prompt/memory/skills/mcp/hooks/plugins/dangerous-env) — reproducing it needs an untrusted-project engine load, not a keyless one-shot CLI call — covered white-box in ui core/core/test/safe-mode-evaluate.test.ts + core/core/test/safe-mode-disclosure.test.ts"
+    bh_delegated blockedResources "$r" "safe-mode admission category (BLOCKED_RESOURCES, core/core/src/safe-mode.ts): the denial fires inside the engine's trust/safe-mode gate when the cwd is untrusted (dropping project prompt/memory/skills/mcp/hooks/plugins/dangerous-env) — reproducing it needs an untrusted-project engine load, not a keyless one-shot CLI call — covered white-box in ui core/core/test/safe-mode-evaluate.test.ts + core/core/test/safe-mode-disclosure.test.ts"
   done < <(bh_list_items blockedResources)
 }
 
@@ -317,7 +317,7 @@ behave__envIntLimits() {
 behave__idleNotifyReasons() {
   local r
   while IFS= read -r r; do [ -z "$r" ] && continue
-    bh_untestable idleNotifyReasons "$r" "idle notification reason (IDLE_NOTIFY_REASONS, common/src/notify-after-timeout.ts) is raised by the idle watchdog after a session sits idle past the threshold — it needs a live, idling session (a timer + Notification hook), not a keyless one-shot CLI call — covered white-box in ui common/test/notify-after-timeout.test.ts"
+    bh_delegated idleNotifyReasons "$r" "idle notification reason (IDLE_NOTIFY_REASONS, common/src/notify-after-timeout.ts) is raised by the idle watchdog after a session sits idle past the threshold — it needs a live, idling session (a timer + Notification hook), not a keyless one-shot CLI call — covered white-box in ui common/test/notify-after-timeout.test.ts"
   done < <(bh_list_items idleNotifyReasons)
 }
 
@@ -325,7 +325,7 @@ behave__idleNotifyReasons() {
 behave__mcpServerStates() {
   local s
   while IFS= read -r s; do [ -z "$s" ] && continue
-    bh_untestable mcpServerStates "$s" "MCP server lifecycle state (MCP_SERVER_STATES, core/core/src/mcp/manager.ts) is transitioned by the MCP manager as a configured server connects/errors/stops — it requires a live MCP server connection, not a keyless CLI call — covered white-box in ui core/core/test/pov-mcp-matrix.test.ts (asserts MCP_SERVER_STATES enumerates the manager lifecycle)"
+    bh_delegated mcpServerStates "$s" "MCP server lifecycle state (MCP_SERVER_STATES, core/core/src/mcp/manager.ts) is transitioned by the MCP manager as a configured server connects/errors/stops — it requires a live MCP server connection, not a keyless CLI call — covered white-box in ui core/core/test/pov-mcp-matrix.test.ts (asserts MCP_SERVER_STATES enumerates the manager lifecycle)"
   done < <(bh_list_items mcpServerStates)
 }
 
@@ -333,7 +333,7 @@ behave__mcpServerStates() {
 behave__policySourceVariables() {
   local v
   while IFS= read -r v; do [ -z "$v" ] && continue
-    bh_untestable policySourceVariables "$v" "policy-source env var (POLICY_SOURCE_VARIABLES, core/core/src/tools/bash-security.ts): the guard blocks a bash command from setting it (export/declare/unset) so a tool call can't redirect AMI's managed-settings/config source — observing the block needs the bash tool's security scan to run on a command (an engine/tool path, requires inference to reach), not a keyless CLI call — covered white-box in ui core/core/test/bash-code-loading-vars.test.ts"
+    bh_delegated policySourceVariables "$v" "policy-source env var (POLICY_SOURCE_VARIABLES, core/core/src/tools/bash-security.ts): the guard blocks a bash command from setting it (export/declare/unset) so a tool call can't redirect AMI's managed-settings/config source — observing the block needs the bash tool's security scan to run on a command (an engine/tool path, requires inference to reach), not a keyless CLI call — covered white-box in ui core/core/test/bash-code-loading-vars.test.ts"
   done < <(bh_list_items policySourceVariables)
 }
 
@@ -368,7 +368,7 @@ behave__safeEnvVars() {
 behave__skillTrustTiers() {
   local t
   while IFS= read -r t; do [ -z "$t" ] && continue
-    bh_untestable skillTrustTiers "$t" "skill trust tier (SKILL_TRUST_TIERS, core/core/src/skill-catalog.ts) is assigned by SkillManager.loadAll() as it merges core/installed/user/project sources in priority order; the tier a given skill resolves at is internal to the manager and is not surfaced per-skill in the keyless --introspect skills list — covered white-box in ui core/core/test/skill-catalog.test.ts + common/test/pov-skill-manager-matrix.test.ts"
+    bh_delegated skillTrustTiers "$t" "skill trust tier (SKILL_TRUST_TIERS, core/core/src/skill-catalog.ts) is assigned by SkillManager.loadAll() as it merges core/installed/user/project sources in priority order; the tier a given skill resolves at is internal to the manager and is not surfaced per-skill in the keyless --introspect skills list — covered white-box in ui core/core/test/skill-catalog.test.ts + common/test/pov-skill-manager-matrix.test.ts"
   done < <(bh_list_items skillTrustTiers)
 }
 

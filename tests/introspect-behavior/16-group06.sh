@@ -2,7 +2,7 @@
 # Behavioral handlers — group06 (14 dimensions).
 #
 # One behave__<dim>() per dimension; each reports on EVERY live item/field via
-# bh_pass / bh_fail / bh_untestable. Handlers are sourced into
+# bh_pass / bh_fail / bh_delegated. Handlers are sourced into
 # introspect-behavior.sh and use its helpers (bh_list_items, bh_object_fields,
 # bh_scalar, bh_item_obj, bh_raw) plus the FRITO env ($AMI, $ENV_BASE, $PATH,
 # $HOME, $BH_LIVE). All probes are KEYLESS (introspect / flag acceptance / env
@@ -17,7 +17,7 @@
 behave__modes() {
   local m
   while IFS= read -r m; do [ -z "$m" ] && continue
-    bh_untestable modes "$m" "chat mode driven only by the /mode slash command (no --mode flag; slash under --prompt needs an API key, verified); effect needs a live session. White-box: ui common/test/slash-commands.test.ts (/mode) + core/core/test/types.test.ts (CHAT_MODES)"
+    bh_delegated modes "$m" "chat mode driven only by the /mode slash command (no --mode flag; slash under --prompt needs an API key, verified); effect needs a live session. White-box: ui common/test/slash-commands.test.ts (/mode) + core/core/test/types.test.ts (CHAT_MODES)"
   done < <(bh_list_items modes)
 }
 
@@ -298,7 +298,7 @@ behave__speculationOverlay() {
 behave__admissionActions() {
   local a
   while IFS= read -r a; do [ -z "$a" ] && continue
-    bh_untestable admissionActions "$a" "internal admission-log action verb (AdmissionLog); recorded during subsystem admission, not black-box CLI observable. White-box: ui core/core/test/admission-log.test.ts"
+    bh_delegated admissionActions "$a" "internal admission-log action verb (AdmissionLog); recorded during subsystem admission, not black-box CLI observable. White-box: ui core/core/test/admission-log.test.ts"
   done < <(bh_list_items admissionActions)
 }
 
@@ -322,7 +322,7 @@ behave__completionShells() {
 behave__extendedEngineEvents() {
   local e
   while IFS= read -r e; do [ -z "$e" ] && continue
-    bh_untestable extendedEngineEvents "$e" "engine-emitted event; raised only during a live session's event stream, not black-box CLI observable. White-box: ui common/test/event-processor-compaction-start-u006-w102.test.ts, common/test/tool-executor-u013-w111-permission-checking.test.ts, common/test/common-engine-cov.test.ts"
+    bh_delegated extendedEngineEvents "$e" "engine-emitted event; raised only during a live session's event stream, not black-box CLI observable. White-box: ui common/test/event-processor-compaction-start-u006-w102.test.ts, common/test/tool-executor-u013-w111-permission-checking.test.ts, common/test/common-engine-cov.test.ts"
   done < <(bh_list_items extendedEngineEvents)
 }
 
@@ -333,7 +333,7 @@ behave__extendedEngineEvents() {
 behave__managedOnlyKeys() {
   local k
   while IFS= read -r k; do [ -z "$k" ] && continue
-    bh_untestable managedOnlyKeys "$k" "honored only from managed/system settings; a keyless user/project value is deliberately ignored and not reflected in --introspect (needs a managed-settings fixture). White-box: ui core/core/test/settings-guard.test.ts, core/core/test/settings-disable-bypass.test.ts"
+    bh_delegated managedOnlyKeys "$k" "honored only from managed/system settings; a keyless user/project value is deliberately ignored and not reflected in --introspect (needs a managed-settings fixture). White-box: ui core/core/test/settings-guard.test.ts, core/core/test/settings-disable-bypass.test.ts"
   done < <(bh_list_items managedOnlyKeys)
 }
 
@@ -345,7 +345,7 @@ behave__managedOnlyKeys() {
 behave__modelShortKeys() {
   local k
   while IFS= read -r k; do [ -z "$k" ] && continue
-    bh_untestable modelShortKeys "$k" "alias→model resolution; --model accepts any string keylessly without validation (verified bogus model still accepted) and the resolved model is not in --introspect. White-box: ui core/core/test/model-registry-short-keys.test.ts"
+    bh_delegated modelShortKeys "$k" "alias→model resolution; --model accepts any string keylessly without validation (verified bogus model still accepted) and the resolved model is not in --introspect. White-box: ui core/core/test/model-registry-short-keys.test.ts"
   done < <(bh_list_items modelShortKeys)
 }
 
@@ -355,7 +355,7 @@ behave__modelShortKeys() {
 behave__promptTiers() {
   local t
   while IFS= read -r t; do [ -z "$t" ] && continue
-    bh_untestable promptTiers "$t" "system-prompt tier selected during live prompt assembly (selectTier); needs a session, not keyless observable. White-box: ui core/core/test/prompt-categorizer.test.ts, common/test/system-prompt.test.ts"
+    bh_delegated promptTiers "$t" "system-prompt tier selected during live prompt assembly (selectTier); needs a session, not keyless observable. White-box: ui core/core/test/prompt-categorizer.test.ts, common/test/system-prompt.test.ts"
   done < <(bh_list_items promptTiers)
 }
 
@@ -367,7 +367,7 @@ behave__promptTiers() {
 behave__sessionKinds() {
   local k
   while IFS= read -r k; do [ -z "$k" ] && continue
-    bh_untestable sessionKinds "$k" "persisted-session classification; AMI_SESSION_KIND override is not surfaced in --introspect (verified) and only affects --continue auto-pick over saved sessions. White-box: ui core/core/test/session-kind-u021-w69.test.ts"
+    bh_delegated sessionKinds "$k" "persisted-session classification; AMI_SESSION_KIND override is not surfaced in --introspect (verified) and only affects --continue auto-pick over saved sessions. White-box: ui core/core/test/session-kind-u021-w69.test.ts"
   done < <(bh_list_items sessionKinds)
 }
 
@@ -378,7 +378,7 @@ behave__sessionKinds() {
 behave__taskTypes() {
   local t
   while IFS= read -r t; do [ -z "$t" ] && continue
-    bh_untestable taskTypes "$t" "background-task kind created only inside a live session (bash/agent via model-driven tool calls; monitor is an internal poller), not keyless observable. White-box: ui common/test/task-types.test.ts"
+    bh_delegated taskTypes "$t" "background-task kind created only inside a live session (bash/agent via model-driven tool calls; monitor is an internal poller), not keyless observable. White-box: ui common/test/task-types.test.ts"
   done < <(bh_list_items taskTypes)
 }
 
@@ -389,7 +389,7 @@ behave__catalogApiSurfaces() {
   local k
   while IFS= read -r k; do [ -z "$k" ] && continue
     case "$k" in
-      chat_completions|responses|messages|generate_content|unknown) bh_untestable catalogApiSurfaces "$k" "wire surface chosen per model at request time (generate_content = google/google-vertex's Gemini surface). White-box: ui core/core/test/catalog-wire-plan.test.ts" ;;
+      chat_completions|responses|messages|generate_content|unknown) bh_delegated catalogApiSurfaces "$k" "wire surface chosen per model at request time (generate_content = google/google-vertex's Gemini surface). White-box: ui core/core/test/catalog-wire-plan.test.ts" ;;
       *) bh_fail catalogApiSurfaces "$k" "unknown API surface; add it here with its white-box pointer" ;;
     esac
   done < <(bh_list_items catalogApiSurfaces)
@@ -399,7 +399,7 @@ behave__catalogSdkKinds() {
   local k
   while IFS= read -r k; do [ -z "$k" ] && continue
     case "$k" in
-      native|openai_compatible|gateway|custom) bh_untestable catalogSdkKinds "$k" "SDK family chosen per provider at request time. White-box: ui core/core/test/catalog-wire-plan.test.ts" ;;
+      native|openai_compatible|gateway|custom) bh_delegated catalogSdkKinds "$k" "SDK family chosen per provider at request time. White-box: ui core/core/test/catalog-wire-plan.test.ts" ;;
       *) bh_fail catalogSdkKinds "$k" "unknown SDK kind; add it here with its white-box pointer" ;;
     esac
   done < <(bh_list_items catalogSdkKinds)

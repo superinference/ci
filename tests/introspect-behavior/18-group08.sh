@@ -5,7 +5,7 @@
 #   notificationChannels provenanceTiers settableConfigKeys terminalCapabilityDisableReasons
 #
 # Each behave__<dim> reports on EVERY live item/field of its dimension via
-# bh_pass / bh_fail / bh_untestable (see ../introspect-behavior.sh for the contract).
+# bh_pass / bh_fail / bh_delegated (see ../introspect-behavior.sh for the contract).
 # Keyless only: --introspect, --version flag-acceptance, env toggles, config files.
 
 # ── Local helpers (prefixed _g08_ to avoid clobbering suite/sibling helpers) ──
@@ -44,7 +44,7 @@ behave__outputStyles() {
     case $? in
       0) bh_pass outputStyles "$s" "accepted by --output-style (version banner, no unknown/invalid)" ;;
       2) bh_fail outputStyles "$s" "--output-style $s rejected as unknown/invalid" ;;
-      *) bh_untestable outputStyles "$s" "recognized but no version banner to confirm; effect (prompt shaping) needs an inference run" ;;
+      *) bh_delegated outputStyles "$s" "recognized but no version banner to confirm; effect (prompt shaping) needs an inference run" ;;
     esac
   done < <(bh_list_items outputStyles)
 }
@@ -225,15 +225,15 @@ behave__resumeRecovery() {
   while IFS= read -r fld; do [ -z "$fld" ] && continue
     case "$fld" in
       operationLedger)
-        bh_untestable resumeRecovery "$fld" "exactly-once CAS/replay ledger (decisions/refusalCodes/claims/outcomes) is an engine-internal durable-state machine; covered white-box in ui common/test/operation-ledger.test.ts (not observable from a keyless CLI run)" ;;
+        bh_delegated resumeRecovery "$fld" "exactly-once CAS/replay ledger (decisions/refusalCodes/claims/outcomes) is an engine-internal durable-state machine; covered white-box in ui common/test/operation-ledger.test.ts (not observable from a keyless CLI run)" ;;
       autonomousRunMarker)
-        bh_untestable resumeRecovery "$fld" "running/clean-exit marker + pause-on-unclean-death semantics require a real autonomous run that dies uncleanly; covered white-box in ui common/test/detached-runner.test.ts (not keyless/black-box observable)" ;;
+        bh_delegated resumeRecovery "$fld" "running/clean-exit marker + pause-on-unclean-death semantics require a real autonomous run that dies uncleanly; covered white-box in ui common/test/detached-runner.test.ts (not keyless/black-box observable)" ;;
       resumableRuns)
-        bh_untestable resumeRecovery "$fld" "resumable-run recipe + list/dismiss/snooze actions need persisted session transcripts across runs; covered white-box in ui cli/test/resume-resolver.test.ts + cli/test/introspect-resume-scope-persistence.test.ts" ;;
+        bh_delegated resumeRecovery "$fld" "resumable-run recipe + list/dismiss/snooze actions need persisted session transcripts across runs; covered white-box in ui cli/test/resume-resolver.test.ts + cli/test/introspect-resume-scope-persistence.test.ts" ;;
       stateRecovery)
-        bh_untestable resumeRecovery "$fld" "revision-fenced writes / rotating backups / rollback / section repair are durable-state internals; covered white-box in ui common/test/state-recovery.test.ts (not observable from --introspect)" ;;
+        bh_delegated resumeRecovery "$fld" "revision-fenced writes / rotating backups / rollback / section repair are durable-state internals; covered white-box in ui common/test/state-recovery.test.ts (not observable from --introspect)" ;;
       *)
-        bh_untestable resumeRecovery "$fld" "resume/recovery durable-state internal; covered white-box in ui common/test/*recovery*/*ledger* (not keyless-observable)" ;;
+        bh_delegated resumeRecovery "$fld" "resume/recovery durable-state internal; covered white-box in ui common/test/*recovery*/*ledger* (not keyless-observable)" ;;
     esac
   done < <(bh_object_fields resumeRecovery)
 }
@@ -267,7 +267,7 @@ behave__standaloneAgent() {
 behave__admissionSubjects() {
   local s
   while IFS= read -r s; do [ -z "$s" ] && continue
-    bh_untestable admissionSubjects "$s" "subject kind of the engine's admission-control decision log (admit/refuse of $s loads); an internal taxonomy, not surfaced per-subject by a keyless CLI run — covered white-box in ui core/core/test/admission-log.test.ts + common/test/admission-wiring.test.ts"
+    bh_delegated admissionSubjects "$s" "subject kind of the engine's admission-control decision log (admit/refuse of $s loads); an internal taxonomy, not surfaced per-subject by a keyless CLI run — covered white-box in ui core/core/test/admission-log.test.ts + common/test/admission-wiring.test.ts"
   done < <(bh_list_items admissionSubjects)
 }
 
@@ -275,7 +275,7 @@ behave__admissionSubjects() {
 behave__composerPrefixes() {
   local p
   while IFS= read -r p; do [ -z "$p" ] && continue
-    bh_untestable composerPrefixes "$p" "interactive TUI composer prefix ('$p'); its routing (commands/@files/#resources/!bash/&background) only fires inside the rendered composer, not observable from a keyless non-interactive CLI — covered white-box in ui cli/test/composer-prefixes.test.ts"
+    bh_delegated composerPrefixes "$p" "interactive TUI composer prefix ('$p'); its routing (commands/@files/#resources/!bash/&background) only fires inside the rendered composer, not observable from a keyless non-interactive CLI — covered white-box in ui cli/test/composer-prefixes.test.ts"
   done < <(bh_list_items composerPrefixes)
 }
 
@@ -283,7 +283,7 @@ behave__composerPrefixes() {
 behave__fileImagesKinds() {
   local k
   while IFS= read -r k; do [ -z "$k" ] && continue
-    bh_untestable fileImagesKinds "$k" "file_read turns a $k into image blocks only when a model consumes them; the kind classification is engine-internal (core/core/src/tools/file-read.ts FILE_IMAGES_KINDS) and needs an inference run to observe — covered white-box in ui common/test/e2e-mcp-image-u071-w76.test.ts"
+    bh_delegated fileImagesKinds "$k" "file_read turns a $k into image blocks only when a model consumes them; the kind classification is engine-internal (core/core/src/tools/file-read.ts FILE_IMAGES_KINDS) and needs an inference run to observe — covered white-box in ui common/test/e2e-mcp-image-u071-w76.test.ts"
   done < <(bh_list_items fileImagesKinds)
 }
 
@@ -291,7 +291,7 @@ behave__fileImagesKinds() {
 behave__mcpClientStates() {
   local s
   while IFS= read -r s; do [ -z "$s" ] && continue
-    bh_untestable mcpClientStates "$s" "MCP client lifecycle state ('$s') emitted only while connecting to a live MCP server; an engine-internal state machine, not a keyless-CLI observable — covered white-box in ui common/test/slash-commands-mcp-lifecycle-u001-w100.test.ts + core/core/test/mcp-client-u041-w67.test.ts"
+    bh_delegated mcpClientStates "$s" "MCP client lifecycle state ('$s') emitted only while connecting to a live MCP server; an engine-internal state machine, not a keyless-CLI observable — covered white-box in ui common/test/slash-commands-mcp-lifecycle-u001-w100.test.ts + core/core/test/mcp-client-u041-w67.test.ts"
   done < <(bh_list_items mcpClientStates)
 }
 
@@ -299,7 +299,7 @@ behave__mcpClientStates() {
 behave__notificationChannels() {
   local c
   while IFS= read -r c; do [ -z "$c" ] && continue
-    bh_untestable notificationChannels "$c" "notification channel ('$c') whose delivery (iTerm/kitty/ghostty escape, bell, or disabled) requires a live interactive terminal + notification backend to observe — covered white-box in ui common/test/notification-channel.test.ts"
+    bh_delegated notificationChannels "$c" "notification channel ('$c') whose delivery (iTerm/kitty/ghostty escape, bell, or disabled) requires a live interactive terminal + notification backend to observe — covered white-box in ui common/test/notification-channel.test.ts"
   done < <(bh_list_items notificationChannels)
 }
 
@@ -307,7 +307,7 @@ behave__notificationChannels() {
 behave__provenanceTiers() {
   local t
   while IFS= read -r t; do [ -z "$t" ] && continue
-    bh_untestable provenanceTiers "$t" "provenance/trust tier ('$t') assigned to admitted artifacts (builtin/managed/user/unknown); an internal classification (core/core/src/provenance.ts) surfaced only through gated load decisions — covered white-box in ui common/test/e2e-provenance-integrity-u284.test.ts"
+    bh_delegated provenanceTiers "$t" "provenance/trust tier ('$t') assigned to admitted artifacts (builtin/managed/user/unknown); an internal classification (core/core/src/provenance.ts) surfaced only through gated load decisions — covered white-box in ui common/test/e2e-provenance-integrity-u284.test.ts"
   done < <(bh_list_items provenanceTiers)
 }
 
@@ -348,7 +348,7 @@ behave__settableConfigKeys() {
         bh_pass settableConfigKeys "$k" "dotted knob under documented object configSchema.properties.$root; accepted by /config set"
       fi
     else
-      bh_untestable settableConfigKeys "$k" "TUI-only knob absent from the published config schema and with no CLI flag (e.g. terminal-tab status); its acceptance is validated white-box in ui common/test/slash-commands.test.ts (/config set registry) + config-verbose-settable-u032-w85.test.ts"
+      bh_delegated settableConfigKeys "$k" "TUI-only knob absent from the published config schema and with no CLI flag (e.g. terminal-tab status); its acceptance is validated white-box in ui common/test/slash-commands.test.ts (/config set registry) + config-verbose-settable-u032-w85.test.ts"
     fi
   done < <(bh_list_items settableConfigKeys)
 }

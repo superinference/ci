@@ -5,7 +5,7 @@
 #   errorCategories lspServers modelAliases processEnvDefaults sensitiveEnvVars subcommands
 #
 # Each behave__<dim> reports on EVERY live item/field of its dimension via
-# bh_pass / bh_fail / bh_untestable (contract in ../introspect-behavior.sh).
+# bh_pass / bh_fail / bh_delegated (contract in ../introspect-behavior.sh).
 # Handlers iterate live items with the framework helpers — never a hardcoded list.
 
 # ── local helpers (keyless: --introspect / flag-acceptance / env toggles) ──
@@ -300,7 +300,7 @@ bh_scalar_path() { jq -r "$1" "$BH_LIVE"; }
 behave__codeLoadingPrefixes() {
   local p
   while IFS= read -r p; do [ -z "$p" ] && continue
-    bh_untestable codeLoadingPrefixes "$p" "env-prefix blocking happens in the bash sandbox during tool execution (not observable keyless via CLI); covered white-box in ui core/core/test/bash-code-loading-vars.test.ts + env-protection.test.ts"
+    bh_delegated codeLoadingPrefixes "$p" "env-prefix blocking happens in the bash sandbox during tool execution (not observable keyless via CLI); covered white-box in ui core/core/test/bash-code-loading-vars.test.ts + env-protection.test.ts"
   done < <(bh_list_items codeLoadingPrefixes)
 }
 
@@ -310,7 +310,7 @@ behave__codeLoadingPrefixes() {
 behave__errorCategories() {
   local c
   while IFS= read -r c; do [ -z "$c" ] && continue
-    bh_untestable errorCategories "$c" "engine error-classification taxonomy exercised only on live provider failures (needs key + induced error, not keyless); covered white-box in ui common/test/frito-audit-engine.test.ts + w3d-engine-frito-cov.test.ts"
+    bh_delegated errorCategories "$c" "engine error-classification taxonomy exercised only on live provider failures (needs key + induced error, not keyless); covered white-box in ui common/test/frito-audit-engine.test.ts + w3d-engine-frito-cov.test.ts"
   done < <(bh_list_items errorCategories)
 }
 
@@ -319,7 +319,7 @@ behave__errorCategories() {
 behave__lspServers() {
   local l
   while IFS= read -r l; do [ -z "$l" ] && continue
-    bh_untestable lspServers "$l" "LSP-server language support has no black-box CLI surface (exercised via plugin LSP wiring); covered white-box in ui core/core/test/plugins-u029-lsp-validation.test.ts + common/test/plugin-installer-lsp-manifest.test.ts"
+    bh_delegated lspServers "$l" "LSP-server language support has no black-box CLI surface (exercised via plugin LSP wiring); covered white-box in ui core/core/test/plugins-u029-lsp-validation.test.ts + common/test/plugin-installer-lsp-manifest.test.ts"
   done < <(bh_list_items lspServers)
 }
 
@@ -331,7 +331,7 @@ behave__lspServers() {
 behave__modelAliases() {
   local a
   while IFS= read -r a; do [ -z "$a" ] && continue
-    bh_untestable modelAliases "$a" "alias→model-id resolution is a registry mapping with no keyless black-box surface (the --version banner prints before model resolution, so it is not behavioral acceptance); covered white-box in ui core/core/test/model-registry-aliases.test.ts"
+    bh_delegated modelAliases "$a" "alias→model-id resolution is a registry mapping with no keyless black-box surface (the --version banner prints before model resolution, so it is not behavioral acceptance); covered white-box in ui core/core/test/model-registry-aliases.test.ts"
   done < <(bh_list_items modelAliases)
 }
 
@@ -341,7 +341,7 @@ behave__modelAliases() {
 behave__processEnvDefaults() {
   local n
   while IFS= read -r n; do [ -z "$n" ] && continue
-    bh_untestable processEnvDefaults "$n" "child-process env default is applied to spawned processes only (observable solely via a model-driven bash child, not keyless); covered white-box in ui cli/test/process-env-defaults.test.ts + cli/test/u019-introspect.test.ts"
+    bh_delegated processEnvDefaults "$n" "child-process env default is applied to spawned processes only (observable solely via a model-driven bash child, not keyless); covered white-box in ui cli/test/process-env-defaults.test.ts + cli/test/u019-introspect.test.ts"
   done < <(bh_list_items processEnvDefaults)
 }
 
@@ -351,7 +351,7 @@ behave__processEnvDefaults() {
 behave__sensitiveEnvVars() {
   local v
   while IFS= read -r v; do [ -z "$v" ] && continue
-    bh_untestable sensitiveEnvVars "$v" "secret-name redaction happens in log/display paths (not surfaced keyless via CLI/introspect); covered white-box in ui core/core/test/env-access-guard.test.ts + core/core/test/credential-guard-parity-c.test.ts"
+    bh_delegated sensitiveEnvVars "$v" "secret-name redaction happens in log/display paths (not surfaced keyless via CLI/introspect); covered white-box in ui core/core/test/env-access-guard.test.ts + core/core/test/credential-guard-parity-c.test.ts"
   done < <(bh_list_items sensitiveEnvVars)
 }
 
@@ -372,7 +372,7 @@ behave__subcommands() {
         if echo "$out" | grep -qi 'MCP server'; then bh_pass subcommands "$name" "'ami mcp serve' starts the stdio MCP server";
         else bh_fail subcommands "$name" "'ami mcp serve' did not start (out: ${out:0:80})"; fi ;;
       "auth status")
-        out=$(_g3_ami auth status --json)
+        out=$(_g3_ami auth status --json | sed '/^ami: process exited/d')
         if echo "$out" | jq -e 'has("loggedIn")' >/dev/null 2>&1; then bh_pass subcommands "$name" "'ami auth status --json' reports resolved auth state";
         else bh_fail subcommands "$name" "'ami auth status --json' did not emit auth JSON"; fi ;;
       "auth approve")

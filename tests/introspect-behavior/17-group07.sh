@@ -7,7 +7,7 @@
 #
 # Sourced into introspect-behavior.sh; uses its helpers (bh_list_items,
 # bh_object_fields, bh_scalar, bh_item_obj, bh_raw, $BH_LIVE) + the FRITO env
-# ($AMI, $ENV_BASE, $PATH, $HOME) and reporters (bh_pass/bh_fail/bh_untestable).
+# ($AMI, $ENV_BASE, $PATH, $HOME) and reporters (bh_pass/bh_fail/bh_delegated).
 
 # ── local helper: run `ami --introspect` with extra env, extract a jq path ──
 # Usage: g7_introspect "VAR=val VAR2=val2" '.colorTier.resolved'
@@ -247,7 +247,7 @@ behave__spendThresholdAck() {
 behave__admissionOutcomes() {
   local o
   while IFS= read -r o; do [ -z "$o" ] && continue
-    bh_untestable admissionOutcomes "$o" "admission-decision outcome emitted by the core admission log; not black-box observable keyless. Covered white-box in ui core/core/test/admission-log.test.ts + common/test/admission-wiring.test.ts"
+    bh_delegated admissionOutcomes "$o" "admission-decision outcome emitted by the core admission log; not black-box observable keyless. Covered white-box in ui core/core/test/admission-log.test.ts + common/test/admission-wiring.test.ts"
   done < <(bh_list_items admissionOutcomes)
 }
 
@@ -259,7 +259,7 @@ behave__composerModes() {
     prefix=$(echo "$obj" | jq -r '.prefix // ""')
     desc=$(echo "$obj" | jq -r '.description // ""')
     if [ -n "$prefix" ] && [ -n "$desc" ]; then
-      bh_untestable composerModes "$m" "composer prefix '$prefix' (id=$m) is an interactive TUI editor mode (bash-inject / quick memory) with no keyless CLI/introspect surface; covered white-box in ui cli/test/introspect-composer-modes.test.ts + common/test/e2e-memory-mode.test.ts + cli/test/e2e-pty-u081-w73.test.ts"
+      bh_delegated composerModes "$m" "composer prefix '$prefix' (id=$m) is an interactive TUI editor mode (bash-inject / quick memory) with no keyless CLI/introspect surface; covered white-box in ui cli/test/introspect-composer-modes.test.ts + common/test/e2e-memory-mode.test.ts + cli/test/e2e-pty-u081-w73.test.ts"
     else
       bh_fail composerModes "$m" "composer mode missing prefix/description ($obj)"
     fi
@@ -270,7 +270,7 @@ behave__composerModes() {
 behave__fileEncodings() {
   local e
   while IFS= read -r e; do [ -z "$e" ] && continue
-    bh_untestable fileEncodings "$e" "file read/write encoding is detected/applied inside the file tools (BOM sniffing + transcode), reachable only through a model-driven tool call; not keyless-observable. Covered white-box in ui core tool-utils + common/test/e2e-utf16-encoding.test.ts"
+    bh_delegated fileEncodings "$e" "file read/write encoding is detected/applied inside the file tools (BOM sniffing + transcode), reachable only through a model-driven tool call; not keyless-observable. Covered white-box in ui core tool-utils + common/test/e2e-utf16-encoding.test.ts"
   done < <(bh_list_items fileEncodings)
 }
 
@@ -278,7 +278,7 @@ behave__fileEncodings() {
 behave__mcpAuthStatus() {
   local s
   while IFS= read -r s; do [ -z "$s" ] && continue
-    bh_untestable mcpAuthStatus "$s" "MCP server auth status is produced by the MCP OAuth authorizer during a live server connection; not black-box observable keyless. Covered white-box in ui common/test/mcp-oauth-authorizer.test.ts + core/core/test/mcp-auth-authurl-parity.test.ts + common/test/slash-commands-mcp-list-status.test.ts"
+    bh_delegated mcpAuthStatus "$s" "MCP server auth status is produced by the MCP OAuth authorizer during a live server connection; not black-box observable keyless. Covered white-box in ui common/test/mcp-oauth-authorizer.test.ts + core/core/test/mcp-auth-authurl-parity.test.ts + common/test/slash-commands-mcp-list-status.test.ts"
   done < <(bh_list_items mcpAuthStatus)
 }
 
@@ -287,7 +287,7 @@ behave__networkTrustVars() {
   local v
   while IFS= read -r v; do [ -z "$v" ] && continue
     if echo "$v" | grep -qE '^[A-Z0-9_]+$'; then
-      bh_untestable networkTrustVars "$v" "UPPER_SNAKE network-trust var ($v); its effect is TLS/proxy routing on outbound connections (env-protection classification), not reachable or observable keyless via --introspect. Covered white-box in ui core/core/src/env-protection.ts + common/test/env-loader-proxy-cache-u020-w70.test.ts + core/core/test/hooks-u007-w96-http-proxy.test.ts"
+      bh_delegated networkTrustVars "$v" "UPPER_SNAKE network-trust var ($v); its effect is TLS/proxy routing on outbound connections (env-protection classification), not reachable or observable keyless via --introspect. Covered white-box in ui core/core/src/env-protection.ts + common/test/env-loader-proxy-cache-u020-w70.test.ts + core/core/test/hooks-u007-w96-http-proxy.test.ts"
     else
       bh_fail networkTrustVars "$v" "network-trust var name not UPPER_SNAKE: $v"
     fi
@@ -298,7 +298,7 @@ behave__networkTrustVars() {
 behave__protectedHookEvents() {
   local e
   while IFS= read -r e; do [ -z "$e" ] && continue
-    bh_untestable protectedHookEvents "$e" "protected hook event ($e) — the hook-protection layer blocks user override of these internal lifecycle events; enforced inside the engine, not black-box observable keyless. Covered white-box in ui core/core/test/hooks-protected-event.test.ts"
+    bh_delegated protectedHookEvents "$e" "protected hook event ($e) — the hook-protection layer blocks user override of these internal lifecycle events; enforced inside the engine, not black-box observable keyless. Covered white-box in ui core/core/test/hooks-protected-event.test.ts"
   done < <(bh_list_items protectedHookEvents)
 }
 
@@ -306,7 +306,7 @@ behave__protectedHookEvents() {
 behave__sessionStates() {
   local s
   while IFS= read -r s; do [ -z "$s" ] && continue
-    bh_untestable sessionStates "$s" "session lifecycle state ($s) is an internal state-machine value surfaced to the TUI/registry, not emitted on a keyless CLI path. Covered white-box in ui core/core/test/session-state.test.ts + cli/test/render-u043-requires-action.test.ts"
+    bh_delegated sessionStates "$s" "session lifecycle state ($s) is an internal state-machine value surfaced to the TUI/registry, not emitted on a keyless CLI path. Covered white-box in ui core/core/test/session-state.test.ts + cli/test/render-u043-requires-action.test.ts"
   done < <(bh_list_items sessionStates)
 }
 
@@ -318,7 +318,7 @@ behave__terminalCapabilities() {
     kill=$(echo "$obj" | jq -r '.killSwitch // ""')
     force=$(echo "$obj" | jq -r '.forceOn // ""')
     if echo "$kill" | grep -qE '^AMI_NO_[A-Z0-9_]+$' && echo "$force" | grep -qE '^AMI_FORCE_[A-Z0-9_]+$'; then
-      bh_untestable terminalCapabilities "$c" "capability '$c' with kill-switch $kill / force-on $force follows the AMI_NO_* / AMI_FORCE_* contract; its actual effect is terminal-escape negotiation emitted only inside an interactive PTY TUI, not observable on a keyless --introspect/--version path. Covered white-box in ui cli render tests + cli/test/bracketed-paste-timeout.test.ts"
+      bh_delegated terminalCapabilities "$c" "capability '$c' with kill-switch $kill / force-on $force follows the AMI_NO_* / AMI_FORCE_* contract; its actual effect is terminal-escape negotiation emitted only inside an interactive PTY TUI, not observable on a keyless --introspect/--version path. Covered white-box in ui cli render tests + cli/test/bracketed-paste-timeout.test.ts"
     else
       bh_fail terminalCapabilities "$c" "capability '$c' kill/force env names break the AMI_NO_* / AMI_FORCE_* contract (killSwitch='$kill' forceOn='$force')"
     fi

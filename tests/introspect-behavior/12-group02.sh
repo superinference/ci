@@ -1,6 +1,6 @@
 #!/bin/bash
 # Behavioral handlers — group 02 (14 dimensions).
-# Each behave__<dim> reports on EVERY live item/field via bh_pass/bh_fail/bh_untestable.
+# Each behave__<dim> reports on EVERY live item/field via bh_pass/bh_fail/bh_delegated.
 # Keyless only: --introspect, flag acceptance, env toggles, config files. No inference.
 
 # Run `ami --introspect` with EXTRA env assignments ($1, space-separated "A=1 B=2")
@@ -281,7 +281,7 @@ behave__toolRegistryEnv() {
         local victim before after
         victim=$(jq -r '[.tools[].name] | map(select(. != null))[0] // ""' "$BH_LIVE")
         if [ -z "$victim" ]; then
-          bh_untestable toolRegistryEnv denyTools "no tool in introspect to deny; blocklist semantics covered white-box in ui core/core/test/tool-gates.test.ts"
+          bh_delegated toolRegistryEnv denyTools "no tool in introspect to deny; blocklist semantics covered white-box in ui core/core/test/tool-gates.test.ts"
         else
           before=$(jq -r '[.tools[].name] | index("'"$victim"'")' "$BH_LIVE")
           after=$(_bh_intro "$val=$victim" '[.tools[].name] | index("'"$victim"'")')
@@ -292,10 +292,10 @@ behave__toolRegistryEnv() {
           fi
         fi ;;
       reservedPrefixes)
-        bh_untestable toolRegistryEnv reservedPrefixes "$val reserves built-in tool-name prefixes against shadowing by a plugin/MCP tool; the registration-gate effect needs a shadowing tool to register and is not black-box observable via --introspect — covered white-box in ui core/core/test/tool-registry-guard.test.ts"
+        bh_delegated toolRegistryEnv reservedPrefixes "$val reserves built-in tool-name prefixes against shadowing by a plugin/MCP tool; the registration-gate effect needs a shadowing tool to register and is not black-box observable via --introspect — covered white-box in ui core/core/test/tool-registry-guard.test.ts"
         ;;
       trustedSources)
-        bh_untestable toolRegistryEnv trustedSources "$val whitelists extra tool SOURCES allowed to claim a reserved prefix; only observable when a sourced tool attempts registration — not black-box via --introspect, covered white-box in ui core/core/test/tool-registry-guard.test.ts"
+        bh_delegated toolRegistryEnv trustedSources "$val whitelists extra tool SOURCES allowed to claim a reserved prefix; only observable when a sourced tool attempts registration — not black-box via --introspect, covered white-box in ui core/core/test/tool-registry-guard.test.ts"
         ;;
       *)
         if echo "$val" | grep -qE '^[A-Z][A-Z0-9_]*$'; then
@@ -315,7 +315,7 @@ behave__capabilityGates() {
     env_name=$(echo "$obj" | jq -r '.env')
     defon=$(echo "$obj" | jq -r '.defaultOn')
     if [ -z "$env_name" ] || [ "$env_name" = "null" ]; then
-      bh_untestable capabilityGates "$id" "gate exposes no env knob to toggle; resolution covered white-box in ui core/core/test/tool-gates.test.ts"
+      bh_delegated capabilityGates "$id" "gate exposes no env knob to toggle; resolution covered white-box in ui core/core/test/tool-gates.test.ts"
       continue
     fi
     if [ "$defon" = "true" ]; then toggle=0; expect=false; else toggle=1; expect=true; fi
@@ -332,7 +332,7 @@ behave__capabilityGates() {
 behave__envTrustTiers() {
   local t
   while IFS= read -r t; do [ -z "$t" ] && continue
-    bh_untestable envTrustTiers "$t" "trust tier for a .env directory (home→trusted, else→project), consumed by env-loader to decide which vars apply; the classification is not surfaced by --introspect and its effect needs a real .env + engine run — covered white-box in ui core/core/test/env-protection.test.ts + common/test/env-loader.test.ts"
+    bh_delegated envTrustTiers "$t" "trust tier for a .env directory (home→trusted, else→project), consumed by env-loader to decide which vars apply; the classification is not surfaced by --introspect and its effect needs a real .env + engine run — covered white-box in ui core/core/test/env-protection.test.ts + common/test/env-loader.test.ts"
   done < <(bh_list_items envTrustTiers)
 }
 
@@ -352,7 +352,7 @@ behave__lspConfigFiles() {
 behave__memoryTypes() {
   local t
   while IFS= read -r t; do [ -z "$t" ] && continue
-    bh_untestable memoryTypes "$t" "memory-entry type (write_memory tool type-enum + memory-file frontmatter); only exercised when the model writes/classifies memory — not reachable keyless via --introspect, covered white-box in ui core/core/test/memory-new-features.test.ts + write-memory.test.ts"
+    bh_delegated memoryTypes "$t" "memory-entry type (write_memory tool type-enum + memory-file frontmatter); only exercised when the model writes/classifies memory — not reachable keyless via --introspect, covered white-box in ui core/core/test/memory-new-features.test.ts + write-memory.test.ts"
   done < <(bh_list_items memoryTypes)
 }
 
@@ -366,7 +366,7 @@ behave__privacyLevels() {
       no-telemetry)      env="DISABLE_TELEMETRY=1" ;;
       essential-traffic) env="SUPERINFERENCE_DISABLE_NONESSENTIAL_TRAFFIC=1" ;;
       *)
-        bh_untestable privacyLevels "$lvl" "new privacy level with no known env driver to reach it black-box; resolution covered white-box in ui core/core/src privacy-level + common/test"
+        bh_delegated privacyLevels "$lvl" "new privacy level with no known env driver to reach it black-box; resolution covered white-box in ui core/core/src privacy-level + common/test"
         continue ;;
     esac
     got=$(_bh_intro "$env" '.privacy.level')
@@ -382,7 +382,7 @@ behave__privacyLevels() {
 behave__selectionStrategies() {
   local s
   while IFS= read -r s; do [ -z "$s" ] && continue
-    bh_untestable selectionStrategies "$s" "CredentialPool key-selection strategy (how one key is chosen from a multi-key pool); only observable across repeated authenticated requests with multiple keys — not reachable keyless via --introspect, covered white-box in ui core/core/test/credential-pool.test.ts"
+    bh_delegated selectionStrategies "$s" "CredentialPool key-selection strategy (how one key is chosen from a multi-key pool); only observable across repeated authenticated requests with multiple keys — not reachable keyless via --introspect, covered white-box in ui core/core/test/credential-pool.test.ts"
   done < <(bh_list_items selectionStrategies)
 }
 
@@ -390,6 +390,6 @@ behave__selectionStrategies() {
 behave__streamChunkTypes() {
   local c
   while IFS= read -r c; do [ -z "$c" ] && continue
-    bh_untestable streamChunkTypes "$c" "provider stream-chunk discriminant emitted during model streaming; only observable inside an inference round-trip (requires a model call) — not black-box via --introspect, covered white-box in ui core/core/test/types.test.ts + provider stream tests"
+    bh_delegated streamChunkTypes "$c" "provider stream-chunk discriminant emitted during model streaming; only observable inside an inference round-trip (requires a model call) — not black-box via --introspect, covered white-box in ui core/core/test/types.test.ts + provider stream tests"
   done < <(bh_list_items streamChunkTypes)
 }

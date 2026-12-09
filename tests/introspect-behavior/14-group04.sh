@@ -6,7 +6,7 @@
 #   managedMemoryPathKinds modelEnvToggles promptIntents serviceTiers taskStatus
 #
 # Sourced into introspect-behavior.sh; uses its helpers (bh_list_items,
-# bh_object_fields, bh_scalar, bh_raw, bh_pass/bh_fail/bh_untestable) + FRITO env
+# bh_object_fields, bh_scalar, bh_raw, bh_pass/bh_fail/bh_delegated) + FRITO env
 # ($AMI, $PATH, $HOME, $BH_LIVE).
 
 # Run `ami --introspect` with extra leading env assignments and extract via jq.
@@ -56,7 +56,7 @@ behave__backgroundHousekeeping() {
         # only run in the live interactive TUI behind AMI_PASTE_PERSIST /
         # AMI_DEEP_LINK_REGISTRATION — the deferral/back-off behavior is not black-box
         # observable from a one-shot CLI invocation.
-        bh_untestable backgroundHousekeeping "$fld" "interactive-TUI interaction-gated deferral; behavior covered white-box in ui common/test/background-housekeeping.test.ts, common/test/deep-link-register-protocol.test.ts, cli/test/background-housekeeping-paste-gc-u019.test.ts" ;;
+        bh_delegated backgroundHousekeeping "$fld" "interactive-TUI interaction-gated deferral; behavior covered white-box in ui common/test/background-housekeeping.test.ts, common/test/deep-link-register-protocol.test.ts, cli/test/background-housekeeping-paste-gc-u019.test.ts" ;;
       *)
         if [ "$val" != "null" ]; then bh_pass backgroundHousekeeping "$fld" "field present ($val)";
         else bh_pass backgroundHousekeeping "$fld" "field present (null allowed)"; fi ;;
@@ -257,7 +257,7 @@ behave__updateCheck() {
 behave__codeLoadingVariables() {
   local v
   while IFS= read -r v; do [ -z "$v" ] && continue
-    bh_untestable codeLoadingVariables "$v" "code-injecting env var sanitized from the bash tool's child environment; the scrub only happens inside an engine-driven bash tool run (requires inference), so it is not keyless/black-box observable — covered white-box in ui core/core/test/bash-code-loading-vars.test.ts + core/core/test/env-protection-blocking.test.ts"
+    bh_delegated codeLoadingVariables "$v" "code-injecting env var sanitized from the bash tool's child environment; the scrub only happens inside an engine-driven bash tool run (requires inference), so it is not keyless/black-box observable — covered white-box in ui core/core/test/bash-code-loading-vars.test.ts + core/core/test/env-protection-blocking.test.ts"
   done < <(bh_list_items codeLoadingVariables)
 }
 
@@ -265,7 +265,7 @@ behave__codeLoadingVariables() {
 behave__exitReasons() {
   local r
   while IFS= read -r r; do [ -z "$r" ] && continue
-    bh_untestable exitReasons "$r" "engine-internal run-termination reason emitted on the final event of an agent loop; reaching any reason requires a live inference run, so it is not keyless observable — covered white-box in ui common/test e2e (e2e-flush-and-guards.test.ts, e2e-timeout-death-spiral.test.ts, e2e-retry-timeout.test.ts)"
+    bh_delegated exitReasons "$r" "engine-internal run-termination reason emitted on the final event of an agent loop; reaching any reason requires a live inference run, so it is not keyless observable — covered white-box in ui common/test e2e (e2e-flush-and-guards.test.ts, e2e-timeout-death-spiral.test.ts, e2e-retry-timeout.test.ts)"
   done < <(bh_list_items exitReasons)
 }
 
@@ -273,7 +273,7 @@ behave__exitReasons() {
 behave__managedMemoryPathKinds() {
   local k
   while IFS= read -r k; do [ -z "$k" ] && continue
-    bh_untestable managedMemoryPathKinds "$k" "managed-memory artifact class drives transcript badge/collapse rendering (common/src/memory-path.ts) during an interactive session; the classification effect is not surfaced by one-shot CLI/introspect — covered white-box in ui common/test/memory-path.test.ts"
+    bh_delegated managedMemoryPathKinds "$k" "managed-memory artifact class drives transcript badge/collapse rendering (common/src/memory-path.ts) during an interactive session; the classification effect is not surfaced by one-shot CLI/introspect — covered white-box in ui common/test/memory-path.test.ts"
   done < <(bh_list_items managedMemoryPathKinds)
 }
 
@@ -281,7 +281,7 @@ behave__managedMemoryPathKinds() {
 behave__modelEnvToggles() {
   local e
   while IFS= read -r e; do [ -z "$e" ] && continue
-    bh_untestable modelEnvToggles "$e" "provider-routing / model-remap toggle resolved at inference time by getAPIProvider; verified to NOT change --introspect output (no resolved-provider field), so its effect is not keyless/black-box observable — covered white-box in ui common/test/provider-config-u053-w78-bedrock.test.ts + core/core/test/reference-journal-startup-migrations.test.ts (legacy-remap opt-out)"
+    bh_delegated modelEnvToggles "$e" "provider-routing / model-remap toggle resolved at inference time by getAPIProvider; verified to NOT change --introspect output (no resolved-provider field), so its effect is not keyless/black-box observable — covered white-box in ui common/test/provider-config-u053-w78-bedrock.test.ts + core/core/test/reference-journal-startup-migrations.test.ts (legacy-remap opt-out)"
   done < <(bh_list_items modelEnvToggles)
 }
 
@@ -289,7 +289,7 @@ behave__modelEnvToggles() {
 behave__promptIntents() {
   local i
   while IFS= read -r i; do [ -z "$i" ] && continue
-    bh_untestable promptIntents "$i" "intent label produced by categorizePrompt for POV/tier selection on a submitted prompt; it is never surfaced without running inference, so it is not keyless observable — covered white-box in ui core/core/test/prompt-categorizer.test.ts + core/core/test/pov-prompt-categorizer-matrix.test.ts"
+    bh_delegated promptIntents "$i" "intent label produced by categorizePrompt for POV/tier selection on a submitted prompt; it is never surfaced without running inference, so it is not keyless observable — covered white-box in ui core/core/test/prompt-categorizer.test.ts + core/core/test/pov-prompt-categorizer-matrix.test.ts"
   done < <(bh_list_items promptIntents)
 }
 
@@ -297,7 +297,7 @@ behave__promptIntents() {
 behave__serviceTiers() {
   local t
   while IFS= read -r t; do [ -z "$t" ] && continue
-    bh_untestable serviceTiers "$t" "billing service tier (Anthropic Usage.service_tier; batch re-priced −50%) recorded per usage record at inference/billing time, not a CLI flag — not keyless observable — covered white-box in ui core/core/test/cost-tracker-tier-cache-u074.test.ts + common/test/usage-journal-u074-tier-shots-migration.test.ts"
+    bh_delegated serviceTiers "$t" "billing service tier (Anthropic Usage.service_tier; batch re-priced −50%) recorded per usage record at inference/billing time, not a CLI flag — not keyless observable — covered white-box in ui core/core/test/cost-tracker-tier-cache-u074.test.ts + common/test/usage-journal-u074-tier-shots-migration.test.ts"
   done < <(bh_list_items serviceTiers)
 }
 
@@ -305,6 +305,6 @@ behave__serviceTiers() {
 behave__taskStatus() {
   local s
   while IFS= read -r s; do [ -z "$s" ] && continue
-    bh_untestable taskStatus "$s" "background-task lifecycle state (process-manager) reached only by spawning/running engine background tasks (requires inference) and surfaced in-session, not by one-shot CLI/introspect — covered white-box in ui core/core/test/process-manager.test.ts (pending/running/failed lifecycle transitions) + common/test/engine-background-task-introspection-u031-w66.test.ts"
+    bh_delegated taskStatus "$s" "background-task lifecycle state (process-manager) reached only by spawning/running engine background tasks (requires inference) and surfaced in-session, not by one-shot CLI/introspect — covered white-box in ui core/core/test/process-manager.test.ts (pending/running/failed lifecycle transitions) + common/test/engine-background-task-introspection-u031-w66.test.ts"
   done < <(bh_list_items taskStatus)
 }

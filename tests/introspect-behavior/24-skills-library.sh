@@ -26,7 +26,7 @@ behave__bundledSkillsLibrary() {
         if [ "$val" != "null" ] && [ "$val" != '""' ]; then bh_pass bundledSkillsLibrary "$fld" "described"
         else bh_fail bundledSkillsLibrary "$fld" "no description"; fi ;;
       *)
-        bh_untestable bundledSkillsLibrary "$fld" "new field — add an assertion" ;;
+        bh_delegated bundledSkillsLibrary "$fld" "new field — add an assertion" ;;
     esac
   done < <(bh_object_fields bundledSkillsLibrary)
 }

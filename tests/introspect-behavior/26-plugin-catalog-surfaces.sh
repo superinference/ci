@@ -1,7 +1,7 @@
 #!/bin/bash
 # Behavioral handlers — group 26 (plugin/account catalog surfaces).
 # One behave__<dimension> per dimension; each reports on EVERY live item/field via
-# bh_pass / bh_fail / bh_untestable. Sourced into introspect-behavior.sh (uses its
+# bh_pass / bh_fail / bh_delegated. Sourced into introspect-behavior.sh (uses its
 # helpers: bh_list_items / bh_object_fields / bh_scalar / bh_item_obj / bh_raw and
 # the FRITO env $AMI / $ENV_BASE / $PATH / $HOME / $BH_LIVE).
 
@@ -109,7 +109,7 @@ behave__subscriptionLogin() {
           && bh_pass subscriptionLogin plugins "object consistent: contributionPoint/apiVersion scalars + non-empty kinds/hooks/providerFields/subcommands arrays; the whole contract executably tested by ci/tests/plugins.sh against the real superinference/plugins catalog" \
           || bh_fail subscriptionLogin plugins "malformed plugins object: $val" ;;
       *)
-        bh_untestable subscriptionLogin "$fld" "new field — add an assertion in tests/introspect-behavior/26-plugin-catalog-surfaces.sh" ;;
+        bh_delegated subscriptionLogin "$fld" "new field — add an assertion in tests/introspect-behavior/26-plugin-catalog-surfaces.sh" ;;
     esac
   done < <(bh_object_fields subscriptionLogin)
 }

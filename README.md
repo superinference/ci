@@ -2,6 +2,7 @@
 
 [![FRITO Complete Test Suite](https://github.com/superinference/ci/actions/workflows/frito.yml/badge.svg)](https://github.com/superinference/ci/actions/workflows/frito.yml)
 [![Introspection Gates](https://github.com/superinference/ci/actions/workflows/introspect.yml/badge.svg)](https://github.com/superinference/ci/actions/workflows/introspect.yml)
+[![Publish AMI Docs Object](https://github.com/superinference/ci/actions/workflows/docs-publish.yml/badge.svg?branch=main)](https://github.com/superinference/ci/actions/workflows/docs-publish.yml)
 [![OpenShell Container Tests](https://github.com/superinference/ci/actions/workflows/openshell.yml/badge.svg)](https://github.com/superinference/ci/actions/workflows/openshell.yml)
 
 > The introspection gates (introspect-coverage/behavior/docs) have their own workflow and badge above.

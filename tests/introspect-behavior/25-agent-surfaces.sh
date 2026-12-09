@@ -50,7 +50,7 @@ behave__backgroundWorkflows() {
         ok=$(jq -r '(.backgroundWorkflows.defaultDetached | type) == "boolean"' "$BH_LIVE") ;;
       taskKind|behavior)
         ok=$(jq -r --arg f "$fld" '(.backgroundWorkflows[$f] | type) == "string" and (.backgroundWorkflows[$f] | length > 0)' "$BH_LIVE") ;;
-      *) bh_untestable backgroundWorkflows "$fld" "new field — add an assertion"; continue ;;
+      *) bh_delegated backgroundWorkflows "$fld" "new field — add an assertion"; continue ;;
     esac
     if [ "$ok" = "true" ]; then bh_pass backgroundWorkflows "$fld" "consistent with the rest of the manifest"
     else bh_fail backgroundWorkflows "$fld" "does not resolve against the manifest: $(jq -c --arg f "$fld" '.backgroundWorkflows[$f]' "$BH_LIVE")"; fi
@@ -74,7 +74,7 @@ behave__capabilityCoverage() {
           | ([$c.agents[] | select(.canActivateStances)] | length) as $can
           | ([$c.agents[] | select(.toolRestricted)] | length) as $tr
           | $c.rollup | startswith("\($a) agents × \($s) stances; \($can) can activate stances (\($tr) tool-restricted)")' "$BH_LIVE") ;;
-      *) bh_untestable capabilityCoverage "$fld" "new field — add an assertion"; continue ;;
+      *) bh_delegated capabilityCoverage "$fld" "new field — add an assertion"; continue ;;
     esac
     if [ "$ok" = "true" ]; then bh_pass capabilityCoverage "$fld" "consistent with the agent rows"
     else bh_fail capabilityCoverage "$fld" "inconsistent: $(jq -c --arg f "$fld" '.capabilityCoverage[$f]' "$BH_LIVE" | head -c 200)"; fi
@@ -95,7 +95,7 @@ behave__skillStubDisclosure() {
         if [ "$(jq -r '.skillStubDisclosure.enabled' "$BH_LIVE")" = "false" ] && [ "$on" = "true" ]; then
           bh_pass skillStubDisclosure enabled "off by default; $knob=1 turns it on"
         else bh_fail skillStubDisclosure enabled "expected off by default and on with $knob=1 (got default=$(jq -r '.skillStubDisclosure.enabled' "$BH_LIVE"), with knob=$on)"; fi ;;
-      *) bh_untestable skillStubDisclosure "$fld" "new field — add an assertion" ;;
+      *) bh_delegated skillStubDisclosure "$fld" "new field — add an assertion" ;;
     esac
   done < <(bh_object_fields skillStubDisclosure)
 }
