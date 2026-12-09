@@ -276,6 +276,30 @@ jobs:
       - name: "Suite: Plugins (install the real catalog, no API key needed)"
         run: bash tests/plugins.sh
 
+  runpod:
+    name: runpod (released binary vs the live RunPod API, read-only)
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    needs: install
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y jq
+
+      - name: Install ami
+        run: |
+          bash tests/ci-install.sh
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      # Read-only (GPU catalog + pod listing): nothing is created or billed. RunPod has moved its
+      # API under AMI before; this is the guard at the released-binary boundary. SKIPs cleanly
+      # when the secret is absent (forks, or before it is set).
+      - name: "Suite: RunPod (live API compatibility, read-only)"
+        env:
+          RUNPOD_API_KEY: ${{ secrets.AMI_RUNPOD_API_KEY }}
+        run: bash tests/runpod.sh
+
   prompt-cache:
     name: prompt-cache (per-provider input cache + classification gate)
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
