@@ -1,12 +1,15 @@
 # SuperInference CI
 
 [![FRITO Complete Test Suite](https://github.com/superinference/ci/actions/workflows/frito.yml/badge.svg)](https://github.com/superinference/ci/actions/workflows/frito.yml)
+[![Introspection Gates](https://github.com/superinference/ci/actions/workflows/introspect.yml/badge.svg)](https://github.com/superinference/ci/actions/workflows/introspect.yml)
 [![OpenShell Container Tests](https://github.com/superinference/ci/actions/workflows/openshell.yml/badge.svg)](https://github.com/superinference/ci/actions/workflows/openshell.yml)
 
+> The introspection gates (introspect-coverage/behavior/docs) have their own workflow and badge above.
+>
 > GitHub status badges are per **workflow**. The FRITO badge above reflects **all**
 > of that workflow's jobs collectively (install, security, config, cli, providers,
 > slash-commands ×10, agent-features, skills, swebench, paste, mcp-2025,
-> introspect-coverage, introspect-behavior, introspect-docs, impeccable,
+> impeccable,
 > gentle-ai, pentest-skill, prompt-cache, provider-sdk-parity,
 > openrouter-zdr) — it goes red if any single job fails.
 

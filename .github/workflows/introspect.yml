@@ -1,0 +1,85 @@
+name: Introspection Gates
+
+# Everything `ami --introspect` exposes must be accounted for, tested and documented.
+# Split out of the FRITO suite so these gates show up as their own workflow/badge:
+#   introspect-coverage  completeness diff vs the checked-in baseline
+#   introspect-behavior  a behavioral handler for every dimension/item
+#   introspect-docs      every dimension/item documentable from the manifest
+# All keyless (no provider key).
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'tests/introspect-*'
+      - 'tests/helpers.sh'
+      - 'tests/variables.sh'
+      - '.github/workflows/introspect.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '57 4 * * *'   # daily — a newly released ami must still pass the gates
+
+jobs:
+  introspect-coverage:
+    name: introspect-coverage (total dimension/feature completeness gate — keyless)
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y jq
+      - name: Install ami
+        run: |
+          bash tests/ci-install.sh
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+      # Diffs `ami --introspect` against the checked-in baseline: a new dimension,
+      # a new item in any list dim, or a new object field FAILs until acknowledged
+      # (tests/introspect-coverage.sh --update) + tested. A binary that LAGS the
+      # baseline (older release) skips those dims rather than failing.
+      - name: "Suite: Introspection Completeness Gate"
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          bash tests/introspect-coverage.sh
+
+  introspect-behavior:
+    name: introspect-behavior (behavioral test for every dimension/feature — keyless)
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y jq
+      - name: Install ami
+        run: |
+          bash tests/ci-install.sh
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+      # Every dimension in `ami --introspect` must have a behave__<dim> handler and
+      # every item/field must be reported as behaviorally tested or documented
+      # untestable (with a white-box pointer). A new dimension without a handler or
+      # an unreported item FAILs. Keyless (introspect consistency + env toggles +
+      # CLI-value acceptance); no provider key.
+      - name: "Suite: Introspection Behavioral Coverage"
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          bash tests/introspect-behavior.sh
+
+  introspect-docs:
+    name: introspect-docs (docs generatable from --introspect; every feature introspectable + documented — keyless)
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y jq
+      - name: Install ami
+        run: |
+          bash tests/ci-install.sh
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+      # Generates ami's full reference from `ami --introspect` and FAILs if: a
+      # dimension renders no doc content, a structured item lacks a description
+      # (not in the tracked backlog), or a --help feature is not introspectable
+      # (not in the manifest). Everything must be introspectable AND documented.
+      - name: "Suite: Documentation Generatability Gate"
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          bash tests/introspect-docs.sh
