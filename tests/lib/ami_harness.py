@@ -11,7 +11,8 @@ model turn, so this module gives every suite a keyless, deterministic model:
         r.types             # their `type` values, in order
         r.exit_code, r.stderr, r.cwd, r.home
 
-The mock speaks the OpenAI-compatible streaming chat API. `script` is consumed one entry
+The mock speaks the OpenAI-compatible chat API: streamed, or one JSON completion when the
+request does not ask for a stream. `script` is consumed one entry
 per request of the main conversation (a request whose messages contain `mock.marker`,
 which run_detached puts in the prompt); background requests (titles, classifiers, ...)
 get `mock.background` (default: plain text "ok"). An exhausted script answers "DONE".
@@ -150,6 +151,20 @@ class MockModel:
                     return
                 if k == "raw":
                     self._send(e["status"], e["body"], e["content_type"], e["headers"])
+                    return
+                if not req.get("stream"):
+                    # one-shot completion (e.g. the safety classifier's generateText call)
+                    msg = {"role": "assistant", "content": None}
+                    if k in ("text", "reasoning"):
+                        msg["content"] = e["content"]
+                    elif k == "tools":
+                        msg["tool_calls"] = [{"id": f"call_{i}_{len(mock.requests)}", "type": "function",
+                                              "function": {"name": name, "arguments": json.dumps(args)}}
+                                             for i, (name, args) in enumerate(e["calls"])]
+                    body = {"id": "mock", "object": "chat.completion", "created": 0, "model": req.get("model", "m"),
+                            "choices": [{"index": 0, "message": msg, "finish_reason": "tool_calls" if k == "tools" else "stop"}],
+                            "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}}
+                    self._send(200, json.dumps(body), "application/json")
                     return
                 chunks = [_chunk({"role": "assistant"})]
                 if k == "text":

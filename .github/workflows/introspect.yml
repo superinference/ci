@@ -8,13 +8,9 @@ name: Introspection Gates
 # All keyless (no provider key).
 
 on:
+  # every push: the gates import shared helpers (tests/lib, engine-events.py, ...)
   push:
     branches: [ main ]
-    paths:
-      - 'tests/introspect-*'
-      - 'tests/helpers.sh'
-      - 'tests/variables.sh'
-      - '.github/workflows/introspect.yml'
   workflow_dispatch:
   schedule:
     - cron: '57 4 * * *'   # daily — a newly released ami must still pass the gates

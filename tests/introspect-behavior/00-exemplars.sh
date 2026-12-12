@@ -71,13 +71,9 @@ behave__engineEvents() {
   declare -A why=(
     [plan_mode_changed]="plan_mode is disabled in detached runs; interactive-only"
     [user_question]="AskUserQuestion is disabled in detached runs; interactive-only"
-    [external_import_blocked]="detached prompt is built by a MemoryManager without the engine hook, so the block never reaches the event stream"
-    [classifier_checking]="no settings key reaches EngineConfig.autoMode, so the binary never installs the classifier"
-    [mcp_connection_changed]="a stdio server exiting mid-run is not reported in a detached run"
     [provider_changed]="needs a FRITO pool with >1 reachable provider; registry base URLs are fixed"
     [peer_message]="needs a second live peer session"
     [skill_improvement]="fires from the interactive /skill improve flow"
-    [agent_turn_stop]="TurnStopSupervisor has no runtime caller yet"
   )
   local out line st item detail
   out=$(AMI="$AMI" timeout 1800 python3 -I "$SCRIPT_DIR/engine-events.py" 2>/dev/null || true)

@@ -128,9 +128,15 @@ SCENARIOS = {
     # project config `memoryCriticalRssBytes` far below any real RSS → the engine warns
     "memory_warning": dict(script=[tool("bash", command="echo hi"), text("fin")], args=YOLO,
                            files={".ami/config.json": {"memoryCriticalRssBytes": 1024}}),
-    "classifier_checking": dict(script=[tool("bash", command="echo hi"), text("fin")], args=YOLO,
-                                files={".ami/settings.json": {"autoMode": {"allow": ["read-only commands"], "soft_deny": ["anything else"], "environment": []}},
-                                       ".ami/config.json": {"autoMode": {"allow": ["read-only commands"], "soft_deny": ["anything else"], "environment": []}}}),
+    # project `autoMode` rules install the safety classifier; a command that changes
+    # something (read-only ones skip it) is checked first. The classifier answers "allow".
+    "classifier_checking": dict(script=[tool("bash", command="touch made.txt"), text("fin")], args=YOLO, background=text("allow"),
+                                files={".ami/config.json": {"autoMode": {"allow": ["creating files in the project"], "soft_deny": ["deleting files"]}}}),
+    # a background sub-agent whose model calls fail ends without completing; the parent
+    # learns of it after its next tool round
+    "agent_turn_stop": dict(script=[tool("task", description="doomed", prompt="do the thing", run_in_background=True),
+                                    tool("bash", command="sleep 3"), tool("bash", command="sleep 1"), text("fin")],
+                            args=YOLO, background=http_error(400, "subagent model rejected the request")),
     # MCP
     # the server exits mid-run → the client reports the connection change
     "mcp_connection_changed": dict(script=[tool("bash", command="sleep 4"), tool("bash", command="sleep 1"), text("fin")], args=YOLO + mcp_args(extra_args=["--exit-after", "2"]), files=mcp_files()),
@@ -179,6 +185,8 @@ def run_scenario(event, sc, skill):
         proj = tempfile.mkdtemp(prefix="ami-ev-proj-")
         mapping = {"__CWD__": proj, "__MARKER__": mock.marker, "__SKILL__": skill}
         mock.script = substitute(list(sc.get("script", [])), mapping)
+        if "background" in sc:
+            mock.background = sc["background"]
         args = substitute(list(sc.get("args", [])), mapping)
         files = {k: substitute(v, mapping) for k, v in (sc.get("files") or {}).items()}
         # the harness writes them: relative → project, "~/" → the run's HOME
