@@ -64,19 +64,17 @@ behave__amiThemes() {
 # ── KIND 5: engine-internal enumeration — not black-box observable; point at the
 #            white-box e2e that exercises it. ──
 behave__engineEvents() {
-  # Black-box: tests/engine-events.py drives the binary against a local mock model
+  # Black-box: tests/engine-events.py (and interactive-events.py for the TUI) drive the binary against a local mock model
   # (no key) and checks each advertised event appears in its --output-format jsonl stream.
   # Only the events named below may delegate, each with the reason the binary cannot
   # reach it today; any of them that passes is reported as a pass instead.
-  declare -A why=(
-    [plan_mode_changed]="plan_mode is disabled in detached runs; interactive-only"
-    [user_question]="AskUserQuestion is disabled in detached runs; interactive-only"
-    [provider_changed]="needs a FRITO pool with >1 reachable provider; registry base URLs are fixed"
-    [peer_message]="needs a second live peer session"
-    [skill_improvement]="fires from the interactive /skill improve flow"
-  )
+  # Events the binary cannot reach yet may be listed here with the reason; none today.
+  declare -A why=()
   local out line st item detail
   out=$(AMI="$AMI" timeout 1800 python3 -I "$SCRIPT_DIR/engine-events.py" 2>/dev/null || true)
+  # Events that need a person at the keyboard (questions, leaving plan mode): driven
+  # through the interactive TUI over a PTY.
+  out+=$'\n'$(AMI="$AMI" timeout 900 python3 -I "$SCRIPT_DIR/interactive-events.py" 2>/dev/null || true)
   while IFS= read -r item; do [ -z "$item" ] && continue
     line=$(printf '%s\n' "$out" | grep -E "^(PASS|FAIL) engineEvents/$item(\s|$)" | head -1)
     st=${line%% *}; detail=${line#*	}

@@ -75,6 +75,19 @@ def hooks_settings(event_key="PreToolUse"):
     return {"~/.ami/hooks.json": {event_key: [{"matcher": "*", "hooks": [{"type": "command", "command": "echo hooked", "async": True}]}]}}
 
 
+def teammate_worker(req):
+    """Background replies for a named teammate: load send_message, message the lead, stop."""
+    msgs = req.get("messages") or []
+    if "WORKERJOB" not in json.dumps(msgs):
+        return text("ok")
+    names = [t.get("function", {}).get("name") for t in req.get("tools") or []]
+    if "send_message" not in names:
+        return tool("tool_search", query="select:send_message")
+    if "status update from worker" in json.dumps([m for m in msgs if m.get("role") == "tool"]):
+        return text("worker done")
+    return tool("send_message", to="main", content="status update from worker")
+
+
 # event -> dict(script=[...], args=[...], env={...}, files={...}, check=callable(result)->(ok, detail))
 SCENARIOS = {
     # plain turn
@@ -101,7 +114,6 @@ SCENARIOS = {
                                env={"SUPERINFERENCE_ENABLE_SDK_FILE_CHECKPOINTING": "1"}),
     "todo_update": dict(script=[tool("todo_write", todos=[{"content": "do it", "status": "in_progress", "activeForm": "doing it"}]), text("fin")], args=YOLO),
     "task_updated": dict(script=[tool("task_tracker", action="create", subject="ci task", description="from ci"), text("fin")], args=YOLO),
-    "plan_mode_changed": dict(script=[tool("plan_mode", action="enter"), text("fin")], args=YOLO),
     "skill_activated": dict(script=[tool("skill", skill="__SKILL__"), text("fin")], args=YOLO),
     "background_task_complete": dict(script=[tool("bash", command="echo bg", run_in_background=True),
                                              tool("bash", command="sleep 2"), text("fin")], args=YOLO),
@@ -112,9 +124,6 @@ SCENARIOS = {
     # the deepseek provider parses `reasoning_content` deltas into thinking
     "thinking_delta": dict(script=[reasoning("pondering the request", "answer")], env={"AI_PROVIDER": "deepseek"}),
     "suggest_file_save": dict(script=[text(LONG_TEXT)]),
-    "user_question": dict(script=[tool("AskUserQuestion", questions=[{"question": "Which one?", "header": "Pick",
-                                                                      "options": [{"label": "A", "description": "a"}, {"label": "B", "description": "b"}],
-                                                                      "multiSelect": False}]), text("fin")], args=YOLO),
     # failures and limits
     "error": dict(script=[http_error(400, "bad request from mock")] * 3),
     "error_classified": dict(script=[http_error(400, "bad request from mock")] * 3),
@@ -137,6 +146,18 @@ SCENARIOS = {
     "agent_turn_stop": dict(script=[tool("task", description="doomed", prompt="do the thing", run_in_background=True),
                                     tool("bash", command="sleep 3"), tool("bash", command="sleep 1"), text("fin")],
                             args=YOLO, background=http_error(400, "subagent model rejected the request")),
+    # no API key → the FRITO pool picks a provider (here one pointed at the mock) and
+    # announces the selection
+    "provider_changed": dict(script=[text("hi from the pool")], env={"AI_API_KEY": "", "AI_PROVIDER": ""},
+                             files={"~/.ami/frito.json": {"enabled": True, "quality": "balanced", "referenceProvider": "cimock", "referenceModel": "m",
+                                    "providers": {"cimock": {"keys": ["k-ci"], "model": "m", "tier": "permanent",
+                                                             "baseUrl": "http://127.0.0.1:__PORT__/v1", "apiCompat": "openai"}}}}),
+    # a named background teammate messages the lead; the lead relays it after a tool round
+    "peer_message": dict(script=[tool("team_create", team_name="ci"),
+                                 tool("task", description="worker", name="worker", team_name="ci",
+                                      prompt="WORKERJOB report status", run_in_background=True),
+                                 tool("bash", command="sleep 4"), tool("bash", command="sleep 1"), text("fin")],
+                         args=YOLO, background=teammate_worker),
     # MCP
     # the server exits mid-run → the client reports the connection change
     "mcp_connection_changed": dict(script=[tool("bash", command="sleep 4"), tool("bash", command="sleep 1"), text("fin")], args=YOLO + mcp_args(extra_args=["--exit-after", "2"]), files=mcp_files()),
@@ -178,12 +199,16 @@ def substitute(obj, mapping):
     return obj
 
 
+# Events that need a person at the keyboard; tests/interactive-events.py covers them.
+INTERACTIVE_EVENTS = {"user_question", "plan_mode_changed", "skill_improvement"}
+
+
 def run_scenario(event, sc, skill):
     with MockModel() as mock:
         import tempfile
         # files may reference the project dir; run_detached makes the dir, so pre-create here
         proj = tempfile.mkdtemp(prefix="ami-ev-proj-")
-        mapping = {"__CWD__": proj, "__MARKER__": mock.marker, "__SKILL__": skill}
+        mapping = {"__CWD__": proj, "__MARKER__": mock.marker, "__SKILL__": skill, "__PORT__": str(mock.port)}
         mock.script = substitute(list(sc.get("script", [])), mapping)
         if "background" in sc:
             mock.background = sc["background"]
@@ -200,6 +225,8 @@ def main():
     wanted = sys.argv[1:] or advertised
     skill = first_core_skill()
     for ev in wanted:
+        if ev in INTERACTIVE_EVENTS:
+            continue  # reported by interactive-events.py, which drives the TUI
         sc = SCENARIOS.get(ev)
         if sc is None:
             emit("FAIL", f"engineEvents/{ev}", "advertised but no scenario in tests/engine-events.py")

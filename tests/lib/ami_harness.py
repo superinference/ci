@@ -38,8 +38,9 @@ def text(content, usage=None):
     return {"kind": "text", "content": content, "usage": usage}
 
 
-def tool(name, **args):
-    return {"kind": "tools", "calls": [(name, args)]}
+def tool(tool_name, /, **args):
+    """One tool call; `tool_name` is positional-only so a tool argument may be called `name`."""
+    return {"kind": "tools", "calls": [(tool_name, args)]}
 
 
 def tools(*calls):
