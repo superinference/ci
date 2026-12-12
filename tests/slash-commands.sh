@@ -255,6 +255,60 @@ test_theme() {
   fi
 }
 
+# Assert that the output a slash command printed matches a pattern (keyless).
+assert_slash_says() {
+  local cmd="$1" pattern="$2" label="$3" out
+  out=$(ami_slash "$cmd")
+  if echo "$out" | grep -qE "$pattern"; then
+    pass "$label"
+  else
+    fail "$label" "no /$pattern/ in: $(echo "$out" | grep -A3 "> $cmd" | tail -3 | tr '\n' ' ' | cut -c1-120)"
+  fi
+}
+
+test_queue() {
+  section "/queue"
+  assert_slash_says "/queue" "No messages in queue" "/queue: reports an empty queue"
+}
+
+test_drop() {
+  section "/drop"
+  assert_slash_says "/drop" "Queue is empty" "/drop: nothing to drop on an empty queue"
+}
+
+test_drain() {
+  section "/drain"
+  assert_slash_says "/drain" "Cleared 0 queued messages" "/drain: clears an empty queue"
+}
+
+test_yolo() {
+  section "/yolo"
+  assert_slash_says "/yolo" "YOLO mode is off \(permission mode: ask\)" "/yolo: off by default in the TUI"
+  local out
+  # Turning autonomous mode on must ask first; any other answer declines it.
+  out=$(ami_slash_multi "" -- "/yolo on" "no")
+  if echo "$out" | grep -q "confirm to switch to auto-allow" && echo "$out" | grep -q "Autonomous mode declined"; then
+    pass "/yolo on: asks before switching and a decline keeps ask"
+  else
+    fail "/yolo on: asks before switching and a decline keeps ask" "$(echo "$out" | grep -iE 'yolo|autonomous|auto-allow' | tail -3 | tr '\n' ' ' | cut -c1-120)"
+  fi
+}
+
+test_login() {
+  section "/login"
+  assert_slash_says "/login" "Usage: /login <provider>" "/login: lists providers and usage"
+}
+
+test_accounts() {
+  section "/accounts"
+  assert_slash_says "/accounts" "Subscription accounts \(0\)" "/accounts: no accounts in a clean HOME"
+}
+
+test_account() {
+  section "/account"
+  assert_slash_says "/account" "Subscription accounts \(0\)" "/account: alias of /accounts"
+}
+
 test_admission() {
   section "/admission"
   assert_slash_output "/admission" "/admission" >/dev/null

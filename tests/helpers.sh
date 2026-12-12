@@ -488,9 +488,29 @@ ami_slash() {
     log_user 1
     send \"$cmd\r\"
     sleep $EXPECT_CMD_WAIT
-    send \"/quit\r\"
-    expect eof
+    $(ami_tui_quit)
   " 2>&1 | strip_ansi || true
+}
+
+# The expect lines that end the TUI. A command that opens a picker (/theme,
+# /settings, ...) takes the typed /quit as filter text, so when ami is still
+# running a few seconds later press Esc to close whatever is open, clear the
+# line and retry.
+ami_tui_quit() {
+  cat <<'EOF'
+    send "/quit\r"
+    set timeout 8
+    set ami_quit_tries 0
+    expect {
+      eof {}
+      timeout {
+        if {[incr ami_quit_tries] <= 3} {
+          send "\033"; sleep 1; send "\025/quit\r"
+          exp_continue
+        }
+      }
+    }
+EOF
 }
 
 # The expect lines that start the TUI: give the pty a real size (expect's default is
@@ -527,8 +547,7 @@ ami_slash_multi() {
     $(ami_tui_start "$env_exports")
     log_user 1
     $send_script
-    send \"/quit\r\"
-    expect eof
+    $(ami_tui_quit)
   " 2>&1 | strip_ansi || true
 }
 

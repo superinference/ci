@@ -314,6 +314,14 @@ _bh_eef_probe() {
   fi
 }
 
+# ui tests that own an env flag's runtime effect; the path becomes the flag's pointer
+# in tests/introspect-delegated.json (see the delegation ratchet).
+declare -gA BH_EEF_UI_TEST=(
+  [AMI_PERMISSION_AUTO_ANSWER]="cli/test/e2e-pty-permission-auto-answer.test.ts"
+  [AMI_PERMISSION_TIMEOUT_SECONDS]="cli/test/e2e-pty-permission-auto-answer.test.ts"
+  [AMI_LSP_AUTO_INSTALL]="common/test/lsp-install-offer.test.ts"
+)
+
 behave__experimentalEnvFlags() {
   local base tmpd f affects res running
   base=$(_g05_introspect "")
@@ -336,7 +344,7 @@ behave__experimentalEnvFlags() {
       if [ "$res" = "delta" ]; then
         bh_pass experimentalEnvFlags "$f" "setting $f alters keyless --introspect output (black-box observable env knob; affects $affects)"
       else
-        bh_delegated experimentalEnvFlags "$f" "affects $affects; toggling $f (1/0) yields no keyless --introspect delta — runtime/TUI/engine-loop effect only, not black-box observable; exercised white-box in the ui core/common test suite"
+        bh_delegated experimentalEnvFlags "$f" "affects $affects; toggling $f (1/0) yields no keyless --introspect delta — runtime/TUI/engine-loop effect only, not black-box observable; exercised white-box in the ui core/common test suite${BH_EEF_UI_TEST[$f]:+ (${BH_EEF_UI_TEST[$f]})}"
       fi
     else
       case "$f" in

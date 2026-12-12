@@ -44,7 +44,7 @@ jobs:
   introspect-behavior:
     name: introspect-behavior (behavioral test for every dimension/feature — keyless)
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
