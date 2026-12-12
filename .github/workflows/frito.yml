@@ -381,6 +381,31 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           bash tests/paste.sh
 
+  permission-countdown:
+    name: permission-countdown (auto-answer countdown — interactive TUI over a PTY)
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    needs: install
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y jq python3
+
+      - name: Install ami
+        run: |
+          bash tests/ci-install.sh
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      # Drives the real TUI against a local mock model (no provider key): an unanswered
+      # permission prompt counts down on the card and is auto-answered (allow / deny),
+      # any key stops the countdown, `off` waits, a detached run never waits on a prompt.
+      # A binary without the countdown checks only the answers.
+      - name: "Suite: Permission auto-answer countdown"
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          bash tests/permission-countdown.sh
+
   mcp-2025:
     name: mcp-2025 (MCP 2025-06-18 client capabilities)
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
