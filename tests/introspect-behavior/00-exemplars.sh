@@ -64,8 +64,28 @@ behave__amiThemes() {
 # ── KIND 5: engine-internal enumeration — not black-box observable; point at the
 #            white-box e2e that exercises it. ──
 behave__engineEvents() {
-  local e
-  while IFS= read -r e; do [ -z "$e" ] && continue
-    bh_delegated engineEvents "$e" "engine-emitted event; behavior covered white-box in ui common/test e2e event-stream assertions (not black-box CLI observable)"
+  # Black-box: tests/engine-events.py drives the binary against a local mock model
+  # (no key) and checks each advertised event appears in its --output-format jsonl stream.
+  # Only the events named below may delegate, each with the reason the binary cannot
+  # reach it today; any of them that passes is reported as a pass instead.
+  declare -A why=(
+    [plan_mode_changed]="plan_mode is disabled in detached runs; interactive-only"
+    [user_question]="AskUserQuestion is disabled in detached runs; interactive-only"
+    [external_import_blocked]="detached prompt is built by a MemoryManager without the engine hook, so the block never reaches the event stream"
+    [classifier_checking]="no settings key reaches EngineConfig.autoMode, so the binary never installs the classifier"
+    [mcp_connection_changed]="a stdio server exiting mid-run is not reported in a detached run"
+    [provider_changed]="needs a FRITO pool with >1 reachable provider; registry base URLs are fixed"
+    [peer_message]="needs a second live peer session"
+    [skill_improvement]="fires from the interactive /skill improve flow"
+    [agent_turn_stop]="TurnStopSupervisor has no runtime caller yet"
+  )
+  local out line st item detail
+  out=$(AMI="$AMI" timeout 1800 python3 -I "$SCRIPT_DIR/engine-events.py" 2>/dev/null || true)
+  while IFS= read -r item; do [ -z "$item" ] && continue
+    line=$(printf '%s\n' "$out" | grep -E "^(PASS|FAIL) engineEvents/$item(\s|$)" | head -1)
+    st=${line%% *}; detail=${line#*	}
+    if [ "$st" = PASS ]; then bh_pass engineEvents "$item" "emitted by the binary in a mock-model run"
+    elif [ -n "${why[$item]:-}" ]; then bh_delegated engineEvents "$item" "${why[$item]}"
+    else bh_fail engineEvents "$item" "${detail:-no result from engine-events.py}"; fi
   done < <(bh_list_items engineEvents)
 }
