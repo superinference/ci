@@ -135,9 +135,36 @@ behave__settingsValidation() {
         if echo "$bad" | grep -q 'bogusUnknownKey' && echo "$bad" | grep -q 'maxTurns' && [ "$good" = "0" ]; then
           bh_pass settingsValidation "$fld" "flags unknown key + type-mismatch from --config (paths: $bad) and reports none for a valid config";
         else bh_fail settingsValidation "$fld" "validator errors wrong: bad-config paths=[$bad] good-config count=$good"; fi ;;
+      keys)
+        # Every listed key, set to a sample of its type, is accepted (no errors), and
+        # every enum key set to a value outside its list is flagged on that key.
+        local good_cfg n_good
+        good_cfg=$(jq -c '[.settingsValidation.keys[] | {key: .key, value: (if .values then .values[0]
+                     elif .kind == "boolean" then true elif .kind == "number" then 1
+                     elif .kind == "string" then "x" else empty end)}] | from_entries' "$BH_LIVE")
+        # permissionMode is free text in the schema but checked against the modes
+        good_cfg=$(printf '%s' "$good_cfg" | jq -c 'if has("permissionMode") then .permissionMode = "ask" else . end')
+        # Each enum key on its own: the invalid value is listed in settingsValidation.errors,
+        # or (teammateMode) refused at startup with an error naming the key.
+        local k missed="" n_enum=0 out rc
+        while IFS= read -r k; do [ -z "$k" ] && continue
+          n_enum=$((n_enum+1))
+          out=$(env $AMI --config "{\"$k\":\"not-a-valid-choice\"}" --introspect 2>&1 >/dev/null; echo "rc=$?")
+          rc=${out##*rc=}
+          if [ "$rc" = 0 ]; then
+            env $AMI --config "{\"$k\":\"not-a-valid-choice\"}" --introspect 2>/dev/null \
+              | jq -e --arg k "$k" '[.settingsValidation.errors[].path] | index($k)' >/dev/null || missed+=" $k"
+          else
+            printf '%s' "$out" | grep -q "$k" || missed+=" $k(rc=$rc)"
+          fi
+        done < <(jq -r '.settingsValidation.keys[] | select(.values) | .key' "$BH_LIVE")
+        n_good=$(env $AMI --config "$good_cfg" --introspect 2>/dev/null | jq -r '.settingsValidation.errors|length' 2>/dev/null)
+        if [ "$n_good" = "0" ] && [ "$n_enum" -gt 0 ] && [ -z "$missed" ] \
+           && jq -e '.settingsValidation.keys[] | select(.key=="taskType") | .values == ["generic","bugfix"]' "$BH_LIVE" >/dev/null; then
+          bh_pass settingsValidation "$fld" "$(jq '.settingsValidation.keys|length' "$BH_LIVE") keys accepted with valid values; all $n_enum enum keys reject an invalid one"
+        else bh_fail settingsValidation "$fld" "valid config gave $n_good errors; invalid value not reported for:$missed"; fi ;;
       *)
-        local v; v=$(jq -c '.settingsValidation["'"$fld"'"]' "$BH_LIVE")
-        bh_pass settingsValidation "$fld" "field present ($v)" ;;
+        bh_fail settingsValidation "$fld" "new field with no behavioral check in behave__settingsValidation" ;;
     esac
   done < <(bh_object_fields settingsValidation)
 }
@@ -263,9 +290,16 @@ behave__codeLoadingVariables() {
 
 # ── exitReasons (list) — engine run-termination taxonomy. ──
 behave__exitReasons() {
-  local r
-  while IFS= read -r r; do [ -z "$r" ] && continue
-    bh_delegated exitReasons "$r" "engine-internal run-termination reason emitted on the final event of an agent loop; reaching any reason requires a live inference run, so it is not keyless observable — covered white-box in ui common/test e2e (e2e-flush-and-guards.test.ts, e2e-timeout-death-spiral.test.ts, e2e-retry-timeout.test.ts)"
+  # Black-box: tests/exit-reasons.py drives a detached run into each reason against a
+  # local mock model (a limit, a failing model, a hook, Ctrl+C, a stalled bug fix, the
+  # stop policy) and checks the final done event's exitReason and the exit code.
+  local out line st item detail
+  out=$(AMI="$AMI" timeout 1800 python3 -I "$SCRIPT_DIR/exit-reasons.py" 2>/dev/null || true)
+  while IFS= read -r item; do [ -z "$item" ] && continue
+    line=$(printf '%s\n' "$out" | grep -E "^(PASS|FAIL) exitReasons/$item(\s|$)" | head -1)
+    st=${line%% *}; detail=${line#*	}
+    if [ "$st" = PASS ]; then bh_pass exitReasons "$item" "reached by the binary in a mock-model run"
+    else bh_fail exitReasons "$item" "${detail:-no result from exit-reasons.py}"; fi
   done < <(bh_list_items exitReasons)
 }
 

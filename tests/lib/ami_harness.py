@@ -38,9 +38,10 @@ def text(content, usage=None):
     return {"kind": "text", "content": content, "usage": usage}
 
 
-def tool(tool_name, /, **args):
-    """One tool call; `tool_name` is positional-only so a tool argument may be called `name`."""
-    return {"kind": "tools", "calls": [(tool_name, args)]}
+def tool(tool_name, /, _usage=None, **args):
+    """One tool call; `tool_name` is positional-only so a tool argument may be called `name`.
+    `_usage` (OpenAI usage dict) is reported with the call, e.g. to drive a cost limit."""
+    return {"kind": "tools", "calls": [(tool_name, args)], "usage": _usage}
 
 
 def tools(*calls):
@@ -85,6 +86,7 @@ class MockModel:
         self.marker = f"MOCKTURN{os.getpid()}x{int(time.time() * 1000) % 10**8}"
         self.script = []
         self.background = text("ok")
+        self.model_info = {}  # extra fields for the GET /models record, e.g. context_length
         self.requests = []          # every request body (parsed), in arrival order
         self.main_requests = []     # the ones that consumed a script entry
         self._lock = threading.Lock()
@@ -132,7 +134,8 @@ class MockModel:
                 self.wfile.write(data)
 
             def do_GET(self):
-                self._send(200, json.dumps({"object": "list", "data": [{"id": "m", "object": "model"}]}), "application/json")
+                record = {"id": "m", "object": "model", **(mock.model_info or {})}
+                self._send(200, json.dumps({"object": "list", "data": [record]}), "application/json")
 
             def do_POST(self):
                 n = int(self.headers.get("Content-Length") or 0)
@@ -176,7 +179,7 @@ class MockModel:
                     for i, (name, args) in enumerate(e["calls"]):
                         chunks.append(_chunk({"tool_calls": [{"index": i, "id": f"call_{i}_{len(mock.requests)}", "type": "function",
                                                               "function": {"name": name, "arguments": json.dumps(args)}}]}))
-                    chunks.append(_chunk({}, "tool_calls"))
+                    chunks.append(_chunk({}, "tool_calls", e.get("usage")))
                 payload = "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n"
                 self._send(200, payload, "text/event-stream")
 
@@ -230,10 +233,12 @@ def base_env(mock, home, extra=None):
     return env
 
 
-def run_detached(args, mock=None, env=None, files=None, prompt=None, timeout=120, output_format="jsonl", keep=False, stdin=None, cwd=None):
+def run_detached(args, mock=None, env=None, files=None, prompt=None, timeout=120, output_format="jsonl", keep=False, stdin=None, cwd=None,
+                 signal_after=None):
     """Run `ami <args>` in a fresh HOME + project. `files` = {relpath: content} written into the
     project first ("~/" prefix → HOME). `prompt` (default "go") gets the mock's marker appended
-    and is passed as --prompt unless args already contain --prompt."""
+    and is passed as --prompt unless args already contain --prompt. `signal_after=(seconds, signum)`
+    sends that signal to the run once, e.g. to interrupt it."""
     home = tempfile.mkdtemp(prefix="ami-h-home-")
     cwd = cwd or tempfile.mkdtemp(prefix="ami-h-proj-")
     for rel, content in (files or {}).items():
@@ -249,8 +254,24 @@ def run_detached(args, mock=None, env=None, files=None, prompt=None, timeout=120
         argv += ["--output-format", output_format]
     t0 = time.time()
     try:
-        proc = subprocess.run(argv, cwd=cwd, env=base_env(mock, home, env), capture_output=True, text=True,
-                              timeout=timeout, input=stdin, stdin=None if stdin is not None else subprocess.DEVNULL)
+        if signal_after is None:
+            proc = subprocess.run(argv, cwd=cwd, env=base_env(mock, home, env), capture_output=True, text=True,
+                                  timeout=timeout, input=stdin, stdin=None if stdin is not None else subprocess.DEVNULL)
+        else:
+            delay, signum = signal_after
+            p = subprocess.Popen(argv, cwd=cwd, env=base_env(mock, home, env), stdout=subprocess.PIPE,
+                                 stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True)
+            timer = threading.Timer(delay, lambda: p.poll() is None and p.send_signal(signum))
+            timer.start()
+            try:
+                out, err = p.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                p.kill()
+                out, err = p.communicate()
+                raise subprocess.TimeoutExpired(argv, timeout, output=out, stderr=err)
+            finally:
+                timer.cancel()
+            proc = subprocess.CompletedProcess(argv, p.returncode, out, err)
     except subprocess.TimeoutExpired as ex:
         class P:
             returncode = -9
