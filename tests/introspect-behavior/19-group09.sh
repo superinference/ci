@@ -4,7 +4,7 @@
 # bh_pass / bh_fail / bh_delegated (see introspect-behavior.sh for the contract).
 #
 # Dimensions handled here:
-#   reviewEffortLevels terminalIdentity connectionLiveness parityFeatureKnobs
+#   reviewEffortLevels terminalIdentity connectionLiveness parityFeatureKnobs (featureSwitches)
 #   rewindFiles startupMigrations agentMemoryScopes dangerousShellSettings
 #   fuzzyMatchStrategies mcpElicitationActions passthroughHookEvents
 #   providerManagedEnvVars settingsLayerOrder themes
@@ -80,29 +80,32 @@ behave__connectionLiveness() {
 
 # ── parityFeatureKnobs (object) — each knob's env var must toggle the manifest. ──
 behave__parityFeatureKnobs() {
+  local D=${1:-parityFeatureKnobs}
   local fld ev base tog cand used base_all
   base_all=$(_g09_introspect)
   while IFS= read -r fld; do [ -z "$fld" ] && continue
-    ev=$(jq -r '.parityFeatureKnobs["'"$fld"'"].envVar // empty' "$BH_LIVE")
+    ev=$(jq -r '(.featureSwitches // .parityFeatureKnobs)["'"$fld"'"].envVar // empty' "$BH_LIVE")
     if [ -z "$ev" ]; then
-      bh_fail parityFeatureKnobs "$fld" "knob exposes no envVar to drive it"
+      bh_fail "$D" "$fld" "knob exposes no envVar to drive it"
       continue
     fi
-    base=$(printf '%s' "$base_all" | jq -c '.parityFeatureKnobs["'"$fld"'"]')
+    base=$(printf '%s' "$base_all" | jq -c '(.featureSwitches // .parityFeatureKnobs)["'"$fld"'"]')
     # Candidate values: "1" drives boolean/numeric knobs; some knobs validate their
     # value against an enum (e.g. thinkingType), so fall through to an enum value.
     tog=""; used=""
     for cand in 1 enabled; do
-      tog=$(_g09_introspect "$ev=$cand" | jq -c '.parityFeatureKnobs["'"$fld"'"]')
+      tog=$(_g09_introspect "$ev=$cand" | jq -c '(.featureSwitches // .parityFeatureKnobs)["'"$fld"'"]')
       if [ "$base" != "$tog" ] && [ -n "$tog" ] && [ "$tog" != "null" ]; then used="$cand"; break; fi
     done
     if [ -n "$used" ]; then
-      bh_pass parityFeatureKnobs "$fld" "env var $ev drives the knob (introspect reflects the override: $base → $tog)"
+      bh_pass "$D" "$fld" "env var $ev drives the knob (introspect reflects the override: $base → $tog)"
     else
-      bh_fail parityFeatureKnobs "$fld" "setting $ev did not change the knob in --introspect (stayed $base)"
+      bh_fail "$D" "$fld" "setting $ev did not change the knob in --introspect (stayed $base)"
     fi
-  done < <(bh_object_fields parityFeatureKnobs)
+  done < <(bh_object_fields "$D")
 }
+# Releases after 0.8.0 publish this dimension as featureSwitches; same checks.
+behave__featureSwitches() { behave__parityFeatureKnobs featureSwitches; }
 
 # ── rewindFiles (object) — the --rewind-files flag + its --dry-run path. ──
 behave__rewindFiles() {

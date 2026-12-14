@@ -18,6 +18,7 @@ on:
     paths:
       - 'tests/introspect-docs.sh'
       - 'tests/introspect-docs-object.jq'
+      - 'tests/introspect-doc-leaks.jq'
       - 'tests/introspect-docs-baseline.json'
       - '.github/workflows/docs-publish.yml'
 

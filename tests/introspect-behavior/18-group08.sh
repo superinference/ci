@@ -1,6 +1,6 @@
 #!/bin/bash
 # Behavioral handlers — group 08.
-# Dimensions: outputStyles terminalApp configSchema parityConfigKnobs resumeRecovery
+# Dimensions: outputStyles terminalApp configSchema parityConfigKnobs (featureConfig) resumeRecovery
 #   standaloneAgent admissionSubjects composerPrefixes fileImagesKinds mcpClientStates
 #   notificationChannels provenanceTiers settableConfigKeys terminalCapabilityDisableReasons
 #
@@ -128,94 +128,97 @@ behave__configSchema() {
 #    env-driven and black-box observable through a fresh --introspect; the rest
 #    assert real platform/config-derived state. ──
 behave__parityConfigKnobs() {
+  local D=${1:-parityConfigKnobs}
   local fld
   while IFS= read -r fld; do [ -z "$fld" ] && continue
     case "$fld" in
       classifierApprovals)
-        if _g08_flip_ok '.parityConfigKnobs.classifierApprovals.bashClassifier' SUPERINFERENCE_FEATURE_BASH_CLASSIFIER; then
-          bh_pass parityConfigKnobs "$fld" "bashClassifier gate flips ON with SUPERINFERENCE_FEATURE_BASH_CLASSIFIER, default OFF";
-        else bh_fail parityConfigKnobs "$fld" "bash_classifier feature gate did not toggle via env"; fi ;;
+        if _g08_flip_ok '(.featureConfig // .parityConfigKnobs).classifierApprovals.bashClassifier' SUPERINFERENCE_FEATURE_BASH_CLASSIFIER; then
+          bh_pass "$D" "$fld" "bashClassifier gate flips ON with SUPERINFERENCE_FEATURE_BASH_CLASSIFIER, default OFF";
+        else bh_fail "$D" "$fld" "bash_classifier feature gate did not toggle via env"; fi ;;
       channelPermissionRelay)
-        if _g08_flip_ok '.parityConfigKnobs.channelPermissionRelay' SUPERINFERENCE_FEATURE_CHANNEL_PERMISSION_RELAY; then
-          bh_pass parityConfigKnobs "$fld" "flips ON with SUPERINFERENCE_FEATURE_CHANNEL_PERMISSION_RELAY, default OFF";
-        else bh_fail parityConfigKnobs "$fld" "channel_permission_relay gate did not toggle via env"; fi ;;
+        if _g08_flip_ok '(.featureConfig // .parityConfigKnobs).channelPermissionRelay' SUPERINFERENCE_FEATURE_CHANNEL_PERMISSION_RELAY; then
+          bh_pass "$D" "$fld" "flips ON with SUPERINFERENCE_FEATURE_CHANNEL_PERMISSION_RELAY, default OFF";
+        else bh_fail "$D" "$fld" "channel_permission_relay gate did not toggle via env"; fi ;;
       voiceMode)
-        if _g08_flip_ok '.parityConfigKnobs.voiceMode' SUPERINFERENCE_FEATURE_VOICE_MODE; then
-          bh_pass parityConfigKnobs "$fld" "flips ON with SUPERINFERENCE_FEATURE_VOICE_MODE, default OFF";
-        else bh_fail parityConfigKnobs "$fld" "voice_mode gate did not toggle via env"; fi ;;
+        if _g08_flip_ok '(.featureConfig // .parityConfigKnobs).voiceMode' SUPERINFERENCE_FEATURE_VOICE_MODE; then
+          bh_pass "$D" "$fld" "flips ON with SUPERINFERENCE_FEATURE_VOICE_MODE, default OFF";
+        else bh_fail "$D" "$fld" "voice_mode gate did not toggle via env"; fi ;;
       devDiagnostics)
-        if _g08_flip_ok '.parityConfigKnobs.devDiagnostics.enabled' SUPERINFERENCE_DEV_DIAGNOSTICS; then
-          bh_pass parityConfigKnobs "$fld" "enabled flips ON with SUPERINFERENCE_DEV_DIAGNOSTICS, default OFF";
-        else bh_fail parityConfigKnobs "$fld" "dev_diagnostics gate did not toggle via env"; fi ;;
+        if _g08_flip_ok '(.featureConfig // .parityConfigKnobs).devDiagnostics.enabled' SUPERINFERENCE_DEV_DIAGNOSTICS; then
+          bh_pass "$D" "$fld" "enabled flips ON with SUPERINFERENCE_DEV_DIAGNOSTICS, default OFF";
+        else bh_fail "$D" "$fld" "dev_diagnostics gate did not toggle via env"; fi ;;
       computerUse)
-        if _g08_flip_ok '.parityConfigKnobs.computerUse.enabled' SUPERINFERENCE_FEATURE_COMPUTER_USE; then
-          bh_pass parityConfigKnobs "$fld" "enabled flips ON with SUPERINFERENCE_FEATURE_COMPUTER_USE, default OFF";
-        else bh_fail parityConfigKnobs "$fld" "computer_use gate did not toggle via env"; fi ;;
+        if _g08_flip_ok '(.featureConfig // .parityConfigKnobs).computerUse.enabled' SUPERINFERENCE_FEATURE_COMPUTER_USE; then
+          bh_pass "$D" "$fld" "enabled flips ON with SUPERINFERENCE_FEATURE_COMPUTER_USE, default OFF";
+        else bh_fail "$D" "$fld" "computer_use gate did not toggle via env"; fi ;;
       paneBackendDetection)
         local backend supported
-        backend=$(jq -r '.parityConfigKnobs.paneBackendDetection.backend' "$BH_LIVE")
-        supported=$(jq -r '.parityConfigKnobs.paneBackendDetection.supported' "$BH_LIVE")
+        backend=$(jq -r '(.featureConfig // .parityConfigKnobs).paneBackendDetection.backend' "$BH_LIVE")
+        supported=$(jq -r '(.featureConfig // .parityConfigKnobs).paneBackendDetection.supported' "$BH_LIVE")
         if command -v tmux >/dev/null 2>&1; then
           if [ "$backend" != "none" ] && [ "$supported" = "false" ]; then
-            bh_pass parityConfigKnobs "$fld" "tmux present -> backend='$backend', supported=false (teammates run in-process)";
-          else bh_fail parityConfigKnobs "$fld" "tmux present but backend=$backend/supported=$supported"; fi
+            bh_pass "$D" "$fld" "tmux present -> backend='$backend', supported=false (teammates run in-process)";
+          else bh_fail "$D" "$fld" "tmux present but backend=$backend/supported=$supported"; fi
         else
           if [ "$backend" = "none" ] && [ "$supported" = "false" ]; then
-            bh_pass parityConfigKnobs "$fld" "no tmux on host -> backend='none', supported=false (consistent with reality)";
-          else bh_fail parityConfigKnobs "$fld" "no tmux but backend=$backend/supported=$supported"; fi
+            bh_pass "$D" "$fld" "no tmux on host -> backend='none', supported=false (consistent with reality)";
+          else bh_fail "$D" "$fld" "no tmux but backend=$backend/supported=$supported"; fi
         fi ;;
       policyRefresh)
         local poll retries to
-        poll=$(jq -r '.parityConfigKnobs.policyRefresh.pollIntervalMs' "$BH_LIVE")
-        retries=$(jq -r '.parityConfigKnobs.policyRefresh.maxRetries' "$BH_LIVE")
-        to=$(jq -r '.parityConfigKnobs.policyRefresh.fetchTimeoutMs' "$BH_LIVE")
+        poll=$(jq -r '(.featureConfig // .parityConfigKnobs).policyRefresh.pollIntervalMs' "$BH_LIVE")
+        retries=$(jq -r '(.featureConfig // .parityConfigKnobs).policyRefresh.maxRetries' "$BH_LIVE")
+        to=$(jq -r '(.featureConfig // .parityConfigKnobs).policyRefresh.fetchTimeoutMs' "$BH_LIVE")
         if [[ "$poll" =~ ^[0-9]+$ ]] && [[ "$retries" =~ ^[0-9]+$ ]] && [[ "$to" =~ ^[0-9]+$ ]]; then
-          bh_pass parityConfigKnobs "$fld" "integer ms/retry defaults (poll=$poll, retries=$retries, timeout=$to)";
-        else bh_fail parityConfigKnobs "$fld" "non-integer policy-refresh values (poll=$poll retries=$retries timeout=$to)"; fi ;;
+          bh_pass "$D" "$fld" "integer ms/retry defaults (poll=$poll, retries=$retries, timeout=$to)";
+        else bh_fail "$D" "$fld" "non-integer policy-refresh values (poll=$poll retries=$retries timeout=$to)"; fi ;;
       replToolVisibility)
         local n
-        n=$(jq -r '.parityConfigKnobs.replToolVisibility.replOnlyTools | length' "$BH_LIVE")
-        if _g08_flip_ok '.parityConfigKnobs.replToolVisibility.mode' SUPERINFERENCE_REPL_MODE \
+        n=$(jq -r '(.featureConfig // .parityConfigKnobs).replToolVisibility.replOnlyTools | length' "$BH_LIVE")
+        if _g08_flip_ok '(.featureConfig // .parityConfigKnobs).replToolVisibility.mode' SUPERINFERENCE_REPL_MODE \
            && [[ "$n" =~ ^[0-9]+$ ]] && [ "$n" -gt 0 ]; then
-          bh_pass parityConfigKnobs "$fld" "mode flips ON with SUPERINFERENCE_REPL_MODE, default OFF; replOnlyTools non-empty ($n)";
-        else bh_fail parityConfigKnobs "$fld" "replToolVisibility.mode did not toggle via SUPERINFERENCE_REPL_MODE or replOnlyTools empty ($n)"; fi ;;
+          bh_pass "$D" "$fld" "mode flips ON with SUPERINFERENCE_REPL_MODE, default OFF; replOnlyTools non-empty ($n)";
+        else bh_fail "$D" "$fld" "replToolVisibility.mode did not toggle via SUPERINFERENCE_REPL_MODE or replOnlyTools empty ($n)"; fi ;;
       shellToolVisibility)
         local hasbash psup
-        hasbash=$(jq -r '.parityConfigKnobs.shellToolVisibility.shellTools | index("bash") != null' "$BH_LIVE")
-        psup=$(jq -r '.parityConfigKnobs.shellToolVisibility.powershellSupported' "$BH_LIVE")
+        hasbash=$(jq -r '(.featureConfig // .parityConfigKnobs).shellToolVisibility.shellTools | index("bash") != null' "$BH_LIVE")
+        psup=$(jq -r '(.featureConfig // .parityConfigKnobs).shellToolVisibility.powershellSupported' "$BH_LIVE")
         if [ "$hasbash" = "true" ] && { [[ "$(uname -s)" == *NT* ]] || [ "$psup" = "false" ]; }; then
-          bh_pass parityConfigKnobs "$fld" "shellTools include bash; powershellSupported=$psup consistent with $(uname -s)";
-        else bh_fail parityConfigKnobs "$fld" "shellTools/powershell state inconsistent (bash=$hasbash psup=$psup os=$(uname -s))"; fi ;;
+          bh_pass "$D" "$fld" "shellTools include bash; powershellSupported=$psup consistent with $(uname -s)";
+        else bh_fail "$D" "$fld" "shellTools/powershell state inconsistent (bash=$hasbash psup=$psup os=$(uname -s))"; fi ;;
       planModeModel)
         local pon poff
-        pon=$(_g08_introspect '.parityConfigKnobs.planModeModel.active' SUPERINFERENCE_MODEL_SELECTOR=opusplan)
-        poff=$(_g08_introspect '.parityConfigKnobs.planModeModel.active')
+        pon=$(_g08_introspect '(.featureConfig // .parityConfigKnobs).planModeModel.active' SUPERINFERENCE_MODEL_SELECTOR=opusplan)
+        poff=$(_g08_introspect '(.featureConfig // .parityConfigKnobs).planModeModel.active')
         if [ "$pon" = "true" ] && [ "$poff" = "false" ]; then
-          bh_pass parityConfigKnobs "$fld" "active flips ON with SUPERINFERENCE_MODEL_SELECTOR=opusplan, default OFF";
-        else bh_fail parityConfigKnobs "$fld" "planModeModel.active did not toggle via SUPERINFERENCE_MODEL_SELECTOR=opusplan (on=$pon off=$poff)"; fi ;;
+          bh_pass "$D" "$fld" "active flips ON with SUPERINFERENCE_MODEL_SELECTOR=opusplan, default OFF";
+        else bh_fail "$D" "$fld" "planModeModel.active did not toggle via SUPERINFERENCE_MODEL_SELECTOR=opusplan (on=$pon off=$poff)"; fi ;;
       briefCommandVisibility)
         local en
-        en=$(jq -r '.parityConfigKnobs.briefCommandVisibility.enableSlashCommand' "$BH_LIVE")
+        en=$(jq -r '(.featureConfig // .parityConfigKnobs).briefCommandVisibility.enableSlashCommand' "$BH_LIVE")
         if [ "$en" = "true" ] || [ "$en" = "false" ]; then
-          bh_pass parityConfigKnobs "$fld" "enableSlashCommand is boolean ($en)";
-        else bh_fail parityConfigKnobs "$fld" "enableSlashCommand not boolean ($en)"; fi ;;
+          bh_pass "$D" "$fld" "enableSlashCommand is boolean ($en)";
+        else bh_fail "$D" "$fld" "enableSlashCommand not boolean ($en)"; fi ;;
       mcpReferenceReconciliation)
         local typ len
-        typ=$(jq -r '.parityConfigKnobs.mcpReferenceReconciliation | type' "$BH_LIVE")
-        len=$(jq -r '.parityConfigKnobs.mcpReferenceReconciliation | length' "$BH_LIVE")
+        typ=$(jq -r '(.featureConfig // .parityConfigKnobs).mcpReferenceReconciliation | type' "$BH_LIVE")
+        len=$(jq -r '(.featureConfig // .parityConfigKnobs).mcpReferenceReconciliation | length' "$BH_LIVE")
         if [ "$typ" = "array" ] && [ "$len" = "0" ]; then
-          bh_pass parityConfigKnobs "$fld" "empty array with no configured MCP references (nothing to reconcile)";
+          bh_pass "$D" "$fld" "empty array with no configured MCP references (nothing to reconcile)";
         elif [ "$typ" = "array" ]; then
-          bh_pass parityConfigKnobs "$fld" "array of $len unresolved MCP-reference diagnostics";
-        else bh_fail parityConfigKnobs "$fld" "mcpReferenceReconciliation is not an array ($typ)"; fi ;;
+          bh_pass "$D" "$fld" "array of $len unresolved MCP-reference diagnostics";
+        else bh_fail "$D" "$fld" "mcpReferenceReconciliation is not an array ($typ)"; fi ;;
       *)
         local v
-        v=$(jq -c '.parityConfigKnobs["'"$fld"'"]' "$BH_LIVE")
-        if [ "$v" != "null" ]; then bh_pass parityConfigKnobs "$fld" "parity knob present ($v)";
-        else bh_fail parityConfigKnobs "$fld" "unexpected null parity knob"; fi ;;
+        v=$(jq -c '(.featureConfig // .parityConfigKnobs)["'"$fld"'"]' "$BH_LIVE")
+        if [ "$v" != "null" ]; then bh_pass "$D" "$fld" "parity knob present ($v)";
+        else bh_fail "$D" "$fld" "unexpected null parity knob"; fi ;;
     esac
-  done < <(bh_object_fields parityConfigKnobs)
+  done < <(bh_object_fields "$D")
 }
+# Releases after 0.8.0 publish this dimension as featureConfig; same checks.
+behave__featureConfig() { behave__parityConfigKnobs featureConfig; }
 
 # ── resumeRecovery (object): crash/resume durable-state subsystems. Their internal
 #    taxonomies (ledger decisions, run-marker states, recovery capabilities) only

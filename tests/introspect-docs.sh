@@ -23,6 +23,11 @@
 #      no duplicates, accounts for every manifest row, and every usage is described.
 #   6. INTEGRATIONS: MCP, /provision (RunPod) and the Kali MCP (pentest skill) are all
 #      derivable from the manifest; bundled skills are present in a clean HOME.
+#   7. PUBLISHABLE TEXT: nothing in the manifest frames AMI as a copy of another tool,
+#      points into source code, names an internal function or class, or carries a
+#      work-tracking id (introspect-doc-leaks.jq, the same rules as the ui build gate).
+#      The docs-publish job runs this gate first, so a leaking manifest is never
+#      published.
 #
 # The manifest is taken HERMETICALLY (clean HOME + project dir, paths normalized), and the
 # render-ready object comes from introspect-docs-object.jq — the same object the gate
@@ -302,12 +307,36 @@ SKILL_N=$(jq '(.skills // []) | length' "$LIVE")
 if [ "$SKILL_N" -gt 0 ]; then pass "skills: $SKILL_N bundled skills introspectable in a clean HOME"
 else fail "skills: bundled skills shipped" "hermetic --introspect lists 0 skills — the binary can't find its bundled skills library (AMI_SKILLS_DIR unset/missing)"; INT_ERR=$((INT_ERR+1)); fi
 
-section "Documentation Gate Summary"
-echo "  $(dim "Dimensions documented: ${#DIMS[@]} | empty-render: $GEN_EMPTY | missing-section: $MISSING_SECTION | undocumentable-dims: $UNDOCUMENTABLE | undocumented: ${UNDOC_NEW:-0} | baseline-backlog: ${BASELINE_BACKLOG:-0} | un-introspected features: $UNINTRO | command errors: $CMD_ERR | integration errors: $INT_ERR")"
-if [ $((GEN_EMPTY+MISSING_SECTION+UNDOCUMENTABLE+${UNDOC_NEW:-0}+${BASELINE_BACKLOG:-0}+UNINTRO+CMD_ERR+INT_ERR)) -eq 0 ]; then
-  pass "Documentation gate: ami's full reference is derivable from --introspect and every feature is introspectable + documented"
+# ── 7. PUBLISHABLE TEXT: no clone framing, source paths, internals or tracking ids ──
+section "Publishable text"
+LEAK_JQ="$SCRIPT_DIR/introspect-doc-leaks.jq"
+LEAKS=0
+# The rules must still find each kind of leak: a check that stops finding them passes
+# every manifest, so prove it on a fixture first.
+FIXTURE='{"a":"Shows the cost (parity with the reference CostDialog).","b":"Read from common/src/foo.ts at L10-L20.","c":"Calls buildWidgets() on start.","d":"Deferred (owned by another wave).","e":"Writes `<now> maxGap=<ms>`; {{previousSummary}}; on macOS.","parityKnobs":{"x":1},"tools":[{"description":"Edit src/auth/middleware.ts first."}]}'
+FOUND=$(printf '%s' "$FIXTURE" | jq -c -f "$LEAK_JQ" | jq -c '[.[] | "\(.path) \(.kind):\(.match)"] | sort')
+WANT='["$.a branding:parity","$.a internal-name:CostDialog","$.b source:common/src","$.c internal-name:buildWidgets","$.d tracking:another wave","$.parityKnobs branding:parityKnobs"]'
+if [ "$FOUND" = "$WANT" ]; then pass "leak rules: find each kind of leak and pass literals, placeholders and example paths"
+else fail "leak rules: self-check" "expected $WANT, got $FOUND"; LEAKS=$((LEAKS+1)); fi
+if ! jq -f "$LEAK_JQ" "$LIVE" > "$WORK/leaks.json" 2>"$WORK/leaks.err"; then
+  fail "publishable text: leak check runs" "$(head -c 300 "$WORK/leaks.err")"; LEAKS=$((LEAKS+1))
 else
-  fail "Documentation gate" "manifest is not fully documentable/documented or a feature is not introspectable (see above)"
+  n=$(jq length "$WORK/leaks.json")
+  if [ "$n" -eq 0 ]; then
+    pass "publishable text: no clone framing, source paths, internal names or tracking ids"
+  else
+    fail "publishable text: $n leaks in $(jq '[.[].path] | unique | length' "$WORK/leaks.json") entries" \
+      "$(jq -r '.[:40][] | "\(.path) \(.kind): \(.match)"' "$WORK/leaks.json" | tr '\n' ';')"
+    LEAKS=$((LEAKS+n))
+  fi
+fi
+
+section "Documentation Gate Summary"
+echo "  $(dim "Dimensions documented: ${#DIMS[@]} | empty-render: $GEN_EMPTY | missing-section: $MISSING_SECTION | undocumentable-dims: $UNDOCUMENTABLE | undocumented: ${UNDOC_NEW:-0} | baseline-backlog: ${BASELINE_BACKLOG:-0} | un-introspected features: $UNINTRO | command errors: $CMD_ERR | integration errors: $INT_ERR | leaks: $LEAKS")"
+if [ $((GEN_EMPTY+MISSING_SECTION+UNDOCUMENTABLE+${UNDOC_NEW:-0}+${BASELINE_BACKLOG:-0}+UNINTRO+CMD_ERR+INT_ERR+LEAKS)) -eq 0 ]; then
+  pass "Documentation gate: ami's full reference is derivable from --introspect, every feature is introspectable + documented, and nothing leaks"
+else
+  fail "Documentation gate" "manifest is not fully documentable/documented, a feature is not introspectable, or its text leaks (see above)"
 fi
 
 summary
