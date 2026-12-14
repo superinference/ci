@@ -16,7 +16,7 @@
 # documented env knob actually changes a field.
 _g05_introspect() {
   # shellcheck disable=SC2086
-  timeout 30 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $1 $AMI --introspect 2>/dev/null \
+  timeout "${G05_TIMEOUT:-30}" env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $1 $AMI --introspect 2>/dev/null \
     | sed -E 's/ami-swarm-[0-9]+/ami-swarm-X/g'
 }
 
@@ -309,6 +309,9 @@ _bh_eef_probe() {
   if { [ -n "$o1" ] && [ "$o1" != "$base" ] && printf '%s' "$o1" | jq -e . >/dev/null 2>&1; } \
   || { [ -n "$o0" ] && [ "$o0" != "$base" ] && printf '%s' "$o0" | jq -e . >/dev/null 2>&1; }; then
     echo delta > "$tmpd/$f"
+  elif ! printf '%s' "$o1" | jq -e . >/dev/null 2>&1 || ! printf '%s' "$o0" | jq -e . >/dev/null 2>&1; then
+    # A run that timed out or printed no manifest proves nothing either way.
+    echo error > "$tmpd/$f"
   else
     echo none > "$tmpd/$f"
   fi
@@ -345,6 +348,12 @@ behave__experimentalEnvFlags() {
     running=$((running+1))
   done < <(bh_list_items experimentalEnvFlags)
   wait
+  # Probes that got no manifest (a loaded runner can exceed the timeout) are rerun
+  # one at a time with a longer timeout; one still without a manifest is a failure,
+  # never a silent delegation.
+  for f in $(grep -lx error "$tmpd"/* 2>/dev/null | xargs -r -n1 basename); do
+    G05_TIMEOUT=120 _bh_eef_probe "$f" "$base" "$tmpd"
+  done
   # Report EVERY catalog item.
   while IFS= read -r f; do [ -z "$f" ] && continue
     affects=$(bh_item_obj experimentalEnvFlags "$f" | jq -r '.affects // "unspecified"')
@@ -352,6 +361,8 @@ behave__experimentalEnvFlags() {
       res=$(cat "$tmpd/$f" 2>/dev/null || echo none)
       if [ "$res" = "delta" ]; then
         bh_pass experimentalEnvFlags "$f" "setting $f alters keyless --introspect output (black-box observable env knob; affects $affects)"
+      elif [ "$res" = "error" ]; then
+        bh_fail experimentalEnvFlags "$f" "ami --introspect with $f=1/0 printed no manifest within 120 s"
       else
         bh_delegated experimentalEnvFlags "$f" "affects $affects; toggling $f (1/0) yields no keyless --introspect delta — runtime/TUI/engine-loop effect only, not black-box observable; exercised white-box in the ui core/common test suite${BH_EEF_UI_TEST[$f]:+ (${BH_EEF_UI_TEST[$f]})}"
       fi
