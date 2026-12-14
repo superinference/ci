@@ -867,7 +867,7 @@
       "tmuxRouting"
     ]
   },
-  "parityConfigKnobs": {
+  "featureConfig": {
     "kind": "object",
     "keys": [
       "briefCommandVisibility",
@@ -902,7 +902,7 @@
       "promptSuggestion"
     ]
   },
-  "parityFeatureKnobs": {
+  "featureSwitches": {
     "kind": "object",
     "keys": [
       "awaySummary",
@@ -1316,11 +1316,12 @@
     "itemGate": true,
     "items": [
       "auto",
+      "dbus",
       "ghostty",
       "iterm2",
       "iterm2_with_bell",
       "kitty",
-      "notifications_disabled",
+      "off",
       "terminal_bell"
     ]
   },
@@ -1408,6 +1409,42 @@
     ]
   },
   "hookEvents": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "configChange",
+      "cwdChanged",
+      "elicitation",
+      "elicitationResult",
+      "error",
+      "fileChanged",
+      "instructionsLoaded",
+      "notification",
+      "permissionDenied",
+      "permissionRequest",
+      "postCompact",
+      "postSampling",
+      "postToolUse",
+      "postToolUseFailure",
+      "preCompact",
+      "preSampling",
+      "preToolUse",
+      "sessionEnd",
+      "sessionStart",
+      "setup",
+      "stop",
+      "stopFailure",
+      "subagentStart",
+      "subagentStop",
+      "taskCompleted",
+      "taskCreated",
+      "teammateIdle",
+      "userPromptSubmit",
+      "worktreeCreate",
+      "worktreeRemove"
+    ]
+  },
+  "hookEventCatalog": {
     "kind": "list",
     "itemGate": true,
     "items": [
@@ -2382,7 +2419,28 @@
     "itemGate": true,
     "items": [
       "bash",
+      "fish",
       "zsh"
+    ]
+  },
+  "effortLevels": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "high",
+      "low",
+      "max",
+      "medium"
+    ]
+  },
+  "teammateModes": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "auto",
+      "in-process",
+      "panes",
+      "tmux"
     ]
   },
   "toolSearch": {
@@ -2417,6 +2475,13 @@
       "logs",
       "mcp serve",
       "plugin",
+      "plugin install",
+      "plugin list",
+      "plugin marketplace add",
+      "plugin marketplace list",
+      "plugin marketplace remove",
+      "plugin marketplace update",
+      "plugin remove",
       "ps",
       "update"
     ]
@@ -3091,5 +3156,12 @@
   "startupWarnings": {
     "kind": "list",
     "itemGate": false
+  },
+  "documentation": {
+    "kind": "object",
+    "keys": [
+      "dimensions",
+      "values"
+    ]
   }
 }

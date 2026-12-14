@@ -90,9 +90,12 @@ behave__configSchema() {
         b=$(printf '%s' "$ss" | jq -r '.properties | keys | @json' 2>/dev/null)
         if [ -n "$a" ] && [ "$a" = "$b" ]; then
           # Also spot-check a known enum knob is faithfully described.
-          local pm
-          pm=$(jq -c '.configSchema.properties.permissionMode.enum' "$BH_LIVE" 2>/dev/null)
-          if [ "$pm" = '["ask","auto-allow","deny-all"]' ]; then
+          # The permissionMode enum must list exactly the modes the release reports in
+          # its own permissionModes dimension (compared as sets, not a pinned literal).
+          local pm modes
+          pm=$(jq -c '.configSchema.properties.permissionMode.enum | sort' "$BH_LIVE" 2>/dev/null)
+          modes=$(jq -c '.permissionModes | map(if type == "object" then .name else . end) | sort' "$BH_LIVE" 2>/dev/null)
+          if [ -n "$pm" ] && [ "$pm" != null ] && [ "$pm" = "$modes" ]; then
             bh_pass configSchema "$fld" "properties key set matches --settings-schema ($(jq -r '.configSchema.properties|length' "$BH_LIVE") keys); permissionMode.enum is faithful"
           else
             bh_fail configSchema "$fld" "permissionMode.enum drifted: $pm"
