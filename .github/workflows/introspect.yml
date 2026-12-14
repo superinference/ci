@@ -38,9 +38,15 @@ jobs:
           bash tests/introspect-coverage.sh
 
   introspect-behavior:
-    name: introspect-behavior (behavioral test for every dimension/feature — keyless)
+    name: introspect-behavior ${{ matrix.shard }}/6 (behavioral test for every dimension/feature — keyless)
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 40
+    # Split across 6 jobs: every call starts the release binary, which takes
+    # several seconds, and the whole suite no longer fits one job's time limit.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
@@ -57,7 +63,7 @@ jobs:
       - name: "Suite: Introspection Behavioral Coverage"
         run: |
           export PATH="$HOME/.local/bin:$PATH"
-          bash tests/introspect-behavior.sh
+          BH_SHARD="${{ matrix.shard }}/6" bash tests/introspect-behavior.sh
 
   introspect-docs:
     name: introspect-docs (docs generatable from --introspect; every feature introspectable + documented — keyless)

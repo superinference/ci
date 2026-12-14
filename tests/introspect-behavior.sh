@@ -102,6 +102,21 @@ if [ -n "${BH_ONLY:-}" ]; then
 else
   mapfile -t LIVE_DIMS < <(jq -r 'keys[]' "$BH_LIVE")
 fi
+# BH_SHARD="i/n" → run every n-th dimension starting at the i-th (1-based), so CI
+# can split the suite across parallel jobs; together the shards cover every
+# dimension exactly once. Each release binary takes several seconds to start, so
+# one job running all dimensions no longer fits a CI time limit.
+if [ -n "${BH_SHARD:-}" ]; then
+  if ! [[ "$BH_SHARD" =~ ^([0-9]+)/([0-9]+)$ ]] || [ "${BASH_REMATCH[1]}" -lt 1 ] || [ "${BASH_REMATCH[1]}" -gt "${BASH_REMATCH[2]}" ]; then
+    echo "BH_SHARD must be i/n with 1 <= i <= n, got '$BH_SHARD'" >&2; exit 2
+  fi
+  shard_i=${BASH_REMATCH[1]}; shard_n=${BASH_REMATCH[2]}; SHARD_DIMS=()
+  for idx in "${!LIVE_DIMS[@]}"; do
+    [ $(( idx % shard_n )) -eq $(( shard_i - 1 )) ] && SHARD_DIMS+=("${LIVE_DIMS[$idx]}")
+  done
+  LIVE_DIMS=("${SHARD_DIMS[@]}")
+  echo "shard $BH_SHARD: ${#LIVE_DIMS[@]} dimensions"
+fi
 for dim in "${LIVE_DIMS[@]}"; do
   if declare -F "behave__$dim" >/dev/null 2>&1; then
     "behave__$dim" || true
