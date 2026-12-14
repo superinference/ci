@@ -176,7 +176,13 @@ CUR_DELEG="$(awk -F'\t' '{
 if [ "${BH_ONLY:-}" != "" ]; then
   skip "delegation ratchet" "partial run (BH_ONLY) — not compared"
 elif [ "${BH_UPDATE_DELEGATED:-0}" = 1 ]; then
-  printf '%s\n' "$CUR_DELEG" | jq -S . > "$DELEG_FILE"; pass "delegation manifest updated ($(jq length "$DELEG_FILE") items)"
+  if [ -n "${BH_SHARD:-}" ] && [ -f "$DELEG_FILE" ]; then
+    # A shard sees only its own dimensions: merge, so the others' entries are kept.
+    jq -S --argjson cur "$CUR_DELEG" '. + $cur' "$DELEG_FILE" > "$DELEG_FILE.tmp" && mv "$DELEG_FILE.tmp" "$DELEG_FILE"
+  else
+    printf '%s\n' "$CUR_DELEG" | jq -S . > "$DELEG_FILE"
+  fi
+  pass "delegation manifest updated ($(jq length "$DELEG_FILE") items)"
 elif [ ! -f "$DELEG_FILE" ]; then
   fail "delegation manifest missing" "run with BH_UPDATE_DELEGATED=1 to create tests/introspect-delegated.json"
 else

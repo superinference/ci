@@ -328,12 +328,20 @@ behave__experimentalEnvFlags() {
   tmpd=$(mktemp -d -t bh-eef-XXXXXX)
   # Probe plain UPPER_SNAKE env vars in bounded-concurrency batches (node startup is the
   # cost; serial would be minutes). Templated/CLI-flag entries are reported separately.
+  # Batch size: each probe starts the release binary (about 2 GB resident with its
+  # node child), so at most one probe per 2 GB of available memory, capped at 24.
+  # 24 at once exhausted a 16 GB hosted runner, which then shut the job down.
+  local par mem_kb
+  mem_kb=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo 2>/dev/null)
+  par=$(( ${mem_kb:-4194304} / 2097152 ))
+  [ "$par" -lt 1 ] && par=1
+  [ "$par" -gt 24 ] && par=24
   running=0
   while IFS= read -r f; do [ -z "$f" ] && continue
     [[ "$f" =~ ^[A-Z0-9_]+$ ]] || continue
     _bh_eef_probe "$f" "$base" "$tmpd" &
     running=$((running+1))
-    if [ "$running" -ge 24 ]; then wait; running=0; fi
+    if [ "$running" -ge "$par" ]; then wait; running=0; fi
   done < <(bh_list_items experimentalEnvFlags)
   wait
   # Report EVERY catalog item.
