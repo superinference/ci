@@ -184,7 +184,8 @@ def main():
                 check(later is not None, "allow/countdown-ticks", f"the countdown on screen stayed at 0:{first:02d}")
         else:
             emit("SKIP", "allow/countdown-shown", "installed binary predates the countdown")
-        check(wait_file(target, 30), "allow/command-ran", "the countdown never allowed the call")
+        # The first bash call may start the sandbox container (an image pull on a fresh runner).
+        check(wait_file(target, 180), "allow/command-ran", "the countdown never allowed the call")
         if countdown:
             check(tui.wait_for(r"No answer in 0:08 . bash auto-allowed \(permissionAutoAnswer\)", 10) is not None,
                   "allow/transcript-notice", "no 'auto-allowed (permissionAutoAnswer)' line in the transcript")

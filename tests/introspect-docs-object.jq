@@ -12,7 +12,8 @@
 #                   site used to render as dozens of duplicate `/mcp` rows).
 #   integrations  — MCP, GPU provisioning (RunPod), and every skill-bundled MCP server
 #                   (e.g. pentest → Kali), derived from the manifest — never hand-written.
-#   dimensions    — every manifest dimension, verbatim (the full reference).
+#   dimensions    — every manifest dimension, verbatim (the full reference), with the
+#                   manifest's `documentation`: a description per dimension and per value.
 
 # ── slash commands, grouped ───────────────────────────────────────────────────
 # Pass 1: fold aliases. HELP_COMMANDS entries like "/quit, /exit" or
@@ -50,10 +51,11 @@ def group_commands:
           usage: ("/" + $n + (if $base.args == "" then "" else " " + $base.args end)),
           aliases: [ $e.aliases[] | select(. != $n) ],
           description: $base.description,
+          options: ($base.options // []),
           supportsNonInteractive: ($base.supportsNonInteractive // false),
           subcommands: [ $e.rows[] | select(. != $base)
                          | { usage: ("/" + $n + (if .args == "" then "" else " " + .args end)),
-                             args, description } ]
+                             args, description, options: (.options // []) } ]
         } ];
 
 # ── integrations ──────────────────────────────────────────────────────────────
@@ -103,12 +105,17 @@ def integrations($m; $cmds):
     dimensionCount: ($m | keys | length),
     commands: $cmds,
     integrations: integrations($m; $cmds),
-    dimensions: [ $m | to_entries[] | {
+    dimensions: [ $m | to_entries[] | select(.key != "documentation") | .key as $k | {
       name: .key,
+      description: ($m.documentation.dimensions[$k] // null),
       kind: (.value | if type == "array" then "list" elif type == "object" then "object" else "scalar" end),
       value: (if (.value | type) == "array" or (.value | type) == "object" then null else .value end),
       items: (if (.value | type) == "array"
-              then [ .value[] | if type == "object" then . else { value: . } end ]
+              then [ .value[] | if type == "object" then .
+                     else { value: . }
+                          + ( ($m.documentation.values[$k] // {})[tostring] as $d
+                              | if $d then { description: $d } else {} end )
+                     end ]
               else null end),
       fields: (if (.value | type) == "object" then .value else null end)
     } ]

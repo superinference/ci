@@ -238,7 +238,8 @@ def run_detached(args, mock=None, env=None, files=None, prompt=None, timeout=120
     """Run `ami <args>` in a fresh HOME + project. `files` = {relpath: content} written into the
     project first ("~/" prefix → HOME). `prompt` (default "go") gets the mock's marker appended
     and is passed as --prompt unless args already contain --prompt. `signal_after=(seconds, signum)`
-    sends that signal to the run once, e.g. to interrupt it."""
+    sends that signal to the run once, `seconds` after the mock's first request (or after launch
+    without a mock), e.g. to interrupt it."""
     home = tempfile.mkdtemp(prefix="ami-h-home-")
     cwd = cwd or tempfile.mkdtemp(prefix="ami-h-proj-")
     for rel, content in (files or {}).items():
@@ -261,7 +262,20 @@ def run_detached(args, mock=None, env=None, files=None, prompt=None, timeout=120
             delay, signum = signal_after
             p = subprocess.Popen(argv, cwd=cwd, env=base_env(mock, home, env), stdout=subprocess.PIPE,
                                  stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True)
-            timer = threading.Timer(delay, lambda: p.poll() is None and p.send_signal(signum))
+            # Count the delay from the first request the mock receives, not from launch:
+            # startup time varies by machine, and a signal that lands before AMI has
+            # installed its handlers tests the runtime's default, not AMI.
+            stop = threading.Event()
+
+            def deliver():
+                if mock is not None:
+                    while not mock.requests and p.poll() is None and not stop.wait(0.05):
+                        pass
+                if not stop.wait(delay) and p.poll() is None:
+                    p.send_signal(signum)
+
+            timer = threading.Thread(target=deliver, daemon=True)
+            timer.cancel = stop.set
             timer.start()
             try:
                 out, err = p.communicate(timeout=timeout)
