@@ -40,9 +40,11 @@ jobs:
   introspect-behavior:
     name: introspect-behavior ${{ matrix.shard }}/6 (behavioral test for every dimension/feature — keyless)
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 40
+    timeout-minutes: 90
     # Split across 6 jobs: every call starts the release binary, which takes
     # several seconds, and the whole suite no longer fits one job's time limit.
+    # The env-flag check alone starts the binary 452 times (about 15 minutes on a
+    # 4-core runner), so a shard can need well over the 40 minutes it used to have.
     strategy:
       fail-fast: false
       matrix:

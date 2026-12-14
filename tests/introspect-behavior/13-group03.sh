@@ -368,9 +368,14 @@ behave__subcommands() {
         if echo "$out" | grep -qi 'plugin'; then bh_pass subcommands "$name" "'ami plugin' dispatches to the plugin manager";
         else bh_fail subcommands "$name" "'ami plugin' not recognized"; fi ;;
       "mcp serve")
-        out=$(printf '' | timeout 8 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI mcp serve 2>&1 || true)
-        if echo "$out" | grep -qi 'MCP server'; then bh_pass subcommands "$name" "'ami mcp serve' starts the stdio MCP server";
-        else bh_fail subcommands "$name" "'ami mcp serve' did not start (out: ${out:0:80})"; fi ;;
+        # Send a real initialize request and require the server's reply. The release
+        # binary takes several seconds to start, so allow 60 s; the server exits when
+        # stdin closes after the request.
+        out=$(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
+          | timeout 60 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI mcp serve 2>/dev/null || true)
+        if echo "$out" | jq -e 'select(.id == 1) | .result.serverInfo.name == "ami"' >/dev/null 2>&1; then
+          bh_pass subcommands "$name" "'ami mcp serve' answers an MCP initialize request over stdio (serverInfo.name ami)";
+        else bh_fail subcommands "$name" "'ami mcp serve' did not answer initialize (out: ${out:0:120})"; fi ;;
       "auth status")
         out=$(_g3_ami auth status --json | sed '/^ami: process exited/d')
         if echo "$out" | jq -e 'has("loggedIn")' >/dev/null 2>&1; then bh_pass subcommands "$name" "'ami auth status --json' reports resolved auth state";
