@@ -111,8 +111,19 @@ if [ -n "${BH_SHARD:-}" ]; then
     echo "BH_SHARD must be i/n with 1 <= i <= n, got '$BH_SHARD'" >&2; exit 2
   fi
   shard_i=${BASH_REMATCH[1]}; shard_n=${BASH_REMATCH[2]}; SHARD_DIMS=()
+  # Heavy dimensions (hundreds of binary launches each) get shard 1 to themselves;
+  # the rest are dealt round-robin over shards 2..n. With one shard, it runs all.
+  BH_HEAVY_DIMS=" experimentalEnvFlags "
+  k=0
   for idx in "${!LIVE_DIMS[@]}"; do
-    [ $(( idx % shard_n )) -eq $(( shard_i - 1 )) ] && SHARD_DIMS+=("${LIVE_DIMS[$idx]}")
+    d=${LIVE_DIMS[$idx]}
+    if [ "$shard_n" -eq 1 ]; then SHARD_DIMS+=("$d"); continue; fi
+    if [[ "$BH_HEAVY_DIMS" == *" $d "* ]]; then
+      [ "$shard_i" -eq 1 ] && SHARD_DIMS+=("$d")
+    else
+      [ $(( k % (shard_n - 1) )) -eq $(( shard_i - 2 )) ] && SHARD_DIMS+=("$d")
+      k=$((k+1))
+    fi
   done
   LIVE_DIMS=("${SHARD_DIMS[@]}")
   echo "shard $BH_SHARD: ${#LIVE_DIMS[@]} dimensions"
