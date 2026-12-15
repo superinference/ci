@@ -267,10 +267,19 @@ behave__hookTiers() {
 behave__mcpServeMethods() {
   local init out m rid val
   init='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"frito","version":"1"}}}'
-  out=$(printf '%s\n%s\n%s\n' "$init" \
-    '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
-    '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"glob","arguments":{"pattern":"*.json"}}}' \
-    | _g12_run $AMI mcp serve)
+  # Keep stdin open until the last response (id 3) arrives: closing it right after
+  # the requests, or a short fixed timeout, ends the session before a slow start
+  # answers tools/list and tools/call.
+  local outf; outf=$(mktemp -t bh-mcp-XXXXXX)
+  { printf '%s\n%s\n%s\n' "$init" \
+      '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+      '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"glob","arguments":{"pattern":"*.json"}}}'
+    for _ in $(seq 120); do
+      jq -eR 'fromjson? | select(.id==3)' "$outf" >/dev/null 2>&1 && break
+      sleep 1
+    done
+  } | G12_TO=130 _g12_run $AMI mcp serve > "$outf"
+  out=$(cat "$outf"); rm -f "$outf"
   # pick <id> <jq-expr> → value of jq-expr for the response object with that id.
   _g12_pick() { printf '%s' "$out" | jq -rR 'fromjson? | select(.id=='"$1"')' 2>/dev/null | jq -r "$2" 2>/dev/null | head -1; }
   while IFS= read -r m; do [ -z "$m" ] && continue

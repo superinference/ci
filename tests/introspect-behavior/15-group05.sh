@@ -304,8 +304,10 @@ behave__compactionSummaryStreamModes() {
 #    delta; otherwise UNTESTABLE with its documented 'affects' subsystem. ──
 _bh_eef_probe() {
   local f="$1" base="$2" tmpd="$3" o1 o0
-  o1=$(_g05_introspect "$f=1")
-  o0=$(_g05_introspect "$f=0")
+  # Enum flags reject 1/0 (ami exits), so they are toggled between two valid values.
+  local v1="${BH_EEF_VALUES[$f]:-1 0}"
+  o1=$(_g05_introspect "$f=${v1% *}")
+  o0=$(_g05_introspect "$f=${v1#* }")
   if { [ -n "$o1" ] && [ "$o1" != "$base" ] && printf '%s' "$o1" | jq -e . >/dev/null 2>&1; } \
   || { [ -n "$o0" ] && [ "$o0" != "$base" ] && printf '%s' "$o0" | jq -e . >/dev/null 2>&1; }; then
     echo delta > "$tmpd/$f"
@@ -319,6 +321,9 @@ _bh_eef_probe() {
 
 # ui tests that own an env flag's runtime effect; the path becomes the flag's pointer
 # in tests/introspect-delegated.json (see the delegation ratchet).
+declare -gA BH_EEF_VALUES=(
+  [AMI_TEAMMATE_MODE]="tmux in-process"
+)
 declare -gA BH_EEF_UI_TEST=(
   [AMI_PERMISSION_AUTO_ANSWER]="cli/test/e2e-pty-permission-auto-answer.test.ts"
   [AMI_PERMISSION_TIMEOUT_SECONDS]="cli/test/e2e-pty-permission-auto-answer.test.ts"
@@ -362,7 +367,7 @@ behave__experimentalEnvFlags() {
       if [ "$res" = "delta" ]; then
         bh_pass experimentalEnvFlags "$f" "setting $f alters keyless --introspect output (black-box observable env knob; affects $affects)"
       elif [ "$res" = "error" ]; then
-        bh_fail experimentalEnvFlags "$f" "ami --introspect with $f=1/0 printed no manifest within 120 s"
+        bh_fail experimentalEnvFlags "$f" "ami --introspect with $f=1/0 printed no manifest within 120 s (toggled ${BH_EEF_VALUES[$f]:-1 0})"
       else
         bh_delegated experimentalEnvFlags "$f" "affects $affects; toggling $f (1/0) yields no keyless --introspect delta — runtime/TUI/engine-loop effect only, not black-box observable; exercised white-box in the ui core/common test suite${BH_EEF_UI_TEST[$f]:+ (${BH_EEF_UI_TEST[$f]})}"
       fi

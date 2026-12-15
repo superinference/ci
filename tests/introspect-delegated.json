@@ -149,7 +149,6 @@
   "experimentalEnvFlags/AMI_LSP_AUTO_INSTALL": "common/test/lsp-install-offer.test.ts",
   "experimentalEnvFlags/AMI_PERMISSION_AUTO_ANSWER": "cli/test/e2e-pty-permission-auto-answer.test.ts",
   "experimentalEnvFlags/AMI_PERMISSION_TIMEOUT_SECONDS": "cli/test/e2e-pty-permission-auto-answer.test.ts",
-  "experimentalEnvFlags/AMI_TEAMMATE_MODE": "",
   "experimentalEnvFlags/DISABLE_<NAME>_COMMAND": "",
   "experimentalEnvFlags/SUPERINFERENCE_FEATURE_<NAME>": "",
   "extendedEngineEvents/compaction": "common/test/event-processor-compaction-start-u006-w102.test.ts",
