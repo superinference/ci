@@ -376,6 +376,8 @@
   "pluginStartupReconcile/signal": "common/test/plugin-startup-check.test.ts",
   "policySourceVariables/SUPERINFERENCE_CONFIG_DIR": "core/core/test/bash-code-loading-vars.test.ts",
   "policySourceVariables/SUPERINFERENCE_MANAGED_SETTINGS_PATH": "core/core/test/bash-code-loading-vars.test.ts",
+  "prerequisites/reportedOn": "cli/test/e2e-prerequisite-visibility.test.ts",
+  "prerequisites/states": "common/test/prerequisite-report.test.ts",
   "preventSleepLifecycleKinds/restarting": "common/test/prevent-sleep-lifecycle-uns051.test.ts",
   "preventSleepLifecycleKinds/spawn-error": "common/test/prevent-sleep-lifecycle-uns051.test.ts",
   "preventSleepLifecycleKinds/started": "common/test/prevent-sleep-lifecycle-uns051.test.ts",
