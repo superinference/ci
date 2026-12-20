@@ -74,7 +74,7 @@ behave__permissionAutoAnswer() {
             grep -qx "PASS $c" <<<"$drv" || missing="$missing $c"
           done
           [ -z "$missing" ] && bh_pass permissionAutoAnswer "$fld" "the TUI card counts down, any key stops it, and the transcript records the auto-answer" \
-            || bh_fail permissionAutoAnswer "$fld" "PTY checks failed:$missing"
+            || bh_fail permissionAutoAnswer "$fld" "PTY checks failed:$missing ($(grep -E '^FAIL' <<<"$drv" | head -3 | tr '\n' ';' | cut -c1-300))"
         else
           missing=""
           jq -e '.permissionAutoAnswer.appliesTo | index("tui") != null' "$BH_LIVE" >/dev/null || missing="$missing tui-not-listed"
