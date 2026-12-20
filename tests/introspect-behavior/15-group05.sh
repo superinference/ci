@@ -328,6 +328,7 @@ declare -gA BH_EEF_UI_TEST=(
   [AMI_PERMISSION_AUTO_ANSWER]="cli/test/e2e-pty-permission-auto-answer.test.ts"
   [AMI_PERMISSION_TIMEOUT_SECONDS]="cli/test/e2e-pty-permission-auto-answer.test.ts"
   [AMI_LSP_AUTO_INSTALL]="common/test/lsp-install-offer.test.ts"
+  [AMI_FEEDBACK_ASK]="cli/test/e2e-pty-feedback-ask.test.ts"
 )
 
 behave__experimentalEnvFlags() {

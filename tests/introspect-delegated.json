@@ -146,6 +146,7 @@
   "errorCategories/tool_pairing": "common/test/frito-audit-engine.test.ts",
   "errorCategories/unknown": "common/test/frito-audit-engine.test.ts",
   "experimentalEnvFlags/--use-system-ca / --use-openssl-ca": "",
+  "experimentalEnvFlags/AMI_FEEDBACK_ASK": "cli/test/e2e-pty-feedback-ask.test.ts",
   "experimentalEnvFlags/AMI_LSP_AUTO_INSTALL": "common/test/lsp-install-offer.test.ts",
   "experimentalEnvFlags/AMI_PERMISSION_AUTO_ANSWER": "cli/test/e2e-pty-permission-auto-answer.test.ts",
   "experimentalEnvFlags/AMI_PERMISSION_TIMEOUT_SECONDS": "cli/test/e2e-pty-permission-auto-answer.test.ts",
