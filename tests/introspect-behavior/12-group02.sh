@@ -139,12 +139,12 @@ behave__installMethod() {
   while IFS= read -r fld; do [ -z "$fld" ] && continue
     case "$fld" in
       method)
-        # AMI_INSTALL_METHOD override wins (parity w/ detectInstallMethod).
-        got=$(_bh_intro "AMI_INSTALL_METHOD=pnpm" '.installMethod.method')
-        if [ "$got" = "pnpm" ]; then
-          bh_pass installMethod method "AMI_INSTALL_METHOD override observed in introspect (→ pnpm)"
+        # AMI ships one way: the release binary (its launcher sets AMI_LAUNCHER_PATH); without one it runs from source.
+        got=$(_bh_intro "AMI_LAUNCHER_PATH=/opt/ami-ci/ami" '.installMethod.method')
+        if [ "$got" = "binary" ]; then
+          bh_pass installMethod method "a release binary reports method=binary"
         else
-          bh_fail installMethod method "AMI_INSTALL_METHOD=pnpm not honored: got '$got'"
+          bh_fail installMethod method "AMI_LAUNCHER_PATH set but method='$got' (expected binary)"
         fi ;;
       scope)
         # AMI_INSTALL_SCOPE override wins (parity w/ detectInstallScope).

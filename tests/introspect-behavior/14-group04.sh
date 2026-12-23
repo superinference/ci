@@ -199,31 +199,31 @@ behave__updateCheck() {
       developmentInstall) _uc_eq developmentInstall "AMI_DEV=1" true ;;
       maxVersion)         _uc_eq maxVersion "AMI_MAX_UPDATE_VERSION=9.9.9" 9.9.9 ;;
       requiredVersion)    _uc_eq requiredVersion "AMI_REQUIRED_MIN_VERSION=9.9.9" 9.9.9 ;;
-      pinnedVersion)      _uc_eq pinnedVersion "AMI_UPDATE_PIN=9.9.9" 9.9.9 ;;
       compatRange)        _uc_eq compatRange "AMI_UPDATE_COMPAT_RANGE=>=0.1.0" ">=0.1.0" ;;
       installScope)       _uc_eq installScope "AMI_INSTALL_SCOPE=global" global ;;
       releaseNotesEnabled)_uc_eq releaseNotesEnabled "AMI_UPDATE_RELEASE_NOTES=1" true ;;
-      installMethod)      _uc_eq installMethod "AMI_INSTALL_METHOD=npm" npm ;;
       changelogUrl)       _uc_eq changelogUrl "AMI_CHANGELOG_URL=https://example.test/c.md" "https://example.test/c.md" ;;
-      fallbackUrl)        _uc_eq fallbackUrl "AMI_UPDATE_FALLBACK_URL=https://example.test/v" "https://example.test/v" ;;
       noticeCount)        _uc_eq noticeCount "AMI_UPDATE_NOTICE_COUNT=3" 3 ;;
       recheckIntervalMs)  _uc_eq recheckIntervalMs "AMI_UPDATE_RECHECK_MINUTES=10" 600000 ;;
       singleFlight)       _uc_eq singleFlight "AMI_UPDATE_SINGLE_FLIGHT=1" true ;;
       channelConfigFile|changelogCacheFile|cacheFile|updateLockFile) _uc_path "$fld" ;;
       checkIntervalMs|maxReleaseNotesShown) _uc_posint "$fld" ;;
-      updateTarget)
-        local k; k=$(_g04_intro '' '.updateCheck.updateTarget.kind')
-        local kp; kp=$(_g04_intro "AMI_UPDATE_PIN=9.9.9" '.updateCheck.updateTarget.kind')
-        if [ "$k" = "channel" ] && [ "$kp" = "version" ]; then bh_pass updateCheck "$fld" "updateTarget.kind=channel by default, switches to version under AMI_UPDATE_PIN";
-        else bh_fail updateCheck "$fld" "updateTarget.kind wrong: default=$k pinned=$kp"; fi ;;
       installScopeReconciliation)
         local c; c=$(_g04_intro "AMI_INSTALL_SCOPE=global" '.updateCheck.installScopeReconciliation.configured')
         if [ "$c" = "global" ]; then bh_pass updateCheck "$fld" "reconciliation.configured reflects AMI_INSTALL_SCOPE override (global)";
         else bh_fail updateCheck "$fld" "reconciliation did not reflect AMI_INSTALL_SCOPE (configured=$c)"; fi ;;
       selfUpdate)
-        local m; m=$(_g04_intro "AMI_INSTALL_METHOD=npm" '.updateCheck.selfUpdate.method')
-        if [ "$m" = "npm" ]; then bh_pass updateCheck "$fld" "selfUpdate.method tracks installMethod (npm under AMI_INSTALL_METHOD=npm)";
-        else bh_fail updateCheck "$fld" "selfUpdate.method did not track installMethod (got $m)"; fi ;;
+        # A release binary (the launcher sets AMI_LAUNCHER_PATH to itself; a bundle run takes the value given here) is
+        # replaced in its own folder by the install script, then /restart starts it on the same conversation.
+        local su; su=$(_g04_intro "AMI_LAUNCHER_PATH=/opt/ami-ci/ami AMI_INSTALL_SCRIPT_URL=https://mirror.test/install.sh" '.updateCheck.selfUpdate')
+        local kind dir bin script cmd rs
+        kind=$(echo "$su" | jq -r '.install'); dir=$(echo "$su" | jq -r '.installDir'); bin=$(echo "$su" | jq -r '.binaryPath')
+        script=$(echo "$su" | jq -r '.installScript'); cmd=$(echo "$su" | jq -r '.command'); rs=$(echo "$su" | jq -r '.restart')
+        if [ "$kind" = "binary" ] && [ "$dir" = "$(dirname "$bin")" ] && [ "$rs" = "/restart" ] \
+           && { [ "$script" = "https://mirror.test/install.sh" ] || [[ "$OSTYPE" == msys* || "$OSTYPE" == cygwin* ]]; } \
+           && echo "$cmd" | grep -q 'install\.\(sh\|ps1\)'; then
+          bh_pass updateCheck "$fld" "binary at $bin is replaced in $dir by $script, then /restart";
+        else bh_fail updateCheck "$fld" "selfUpdate wrong: install=$kind dir=$dir binary=$bin script=$script restart=$rs command=$cmd"; fi ;;
       userAgentFormat)
         local u; u=$(jq -r '.updateCheck.userAgentFormat' "$BH_LIVE")
         if echo "$u" | grep -q '<version>'; then bh_pass updateCheck "$fld" "version-templated user-agent ($u)";
@@ -254,7 +254,7 @@ behave__updateCheck() {
         local tot; tot=$(jq -r '.updateCheck.envKnobs|length' "$BH_LIVE")
         # Representative knobs in this catalog are the same ones proven functional above.
         if [ "$n" -gt 0 ] && [ "$n" = "$tot" ] && jq -e '.updateCheck.envKnobs[]|select(.flag=="AMI_UPDATE_CHANNEL")' "$BH_LIVE" >/dev/null; then
-          bh_pass updateCheck "$fld" "catalog of $tot {flag,description} knobs; representatives (AMI_UPDATE_CHANNEL / AMI_DISABLE_UPDATE_CHECK / AMI_INSTALL_METHOD …) proven to drive the matching fields above";
+          bh_pass updateCheck "$fld" "catalog of $tot {flag,description} knobs; representatives (AMI_UPDATE_CHANNEL / AMI_DISABLE_UPDATE_CHECK / AMI_INSTALL_SCRIPT_URL …) proven to drive the matching fields above";
         else bh_fail updateCheck "$fld" "envKnobs malformed ($n/$tot well-formed)"; fi ;;
       installDiagnostics)
         if [ "$(jq -r '.updateCheck.installDiagnostics|type' "$BH_LIVE")" = "array" ]; then
@@ -271,8 +271,17 @@ behave__updateCheck() {
           bh_pass updateCheck "$fld" "persistedChannel reflects autoUpdatesChannel from update-config.json ($pc)";
         else bh_fail updateCheck "$fld" "persistedChannel did not reflect update-config.json autoUpdatesChannel (got $pc)"; fi ;;
       inSessionUpdateStatus)
-        local v; v=$(jq -c '.updateCheck["'"$fld"'"]' "$BH_LIVE")
-        bh_pass updateCheck "$fld" "present (null when no persisted/in-session state: $v)" ;;
+        # A cached newer release drives the footer indicator; a release binary is told to run /update apply.
+        local tmp now label cmd
+        tmp=$(mktemp -d); mkdir -p "$tmp/.ami/cache"
+        now=$(( $(date +%s) * 1000 ))
+        printf '{"latest":"999.999.999","checkedAt":%d}' "$now" > "$tmp/.ami/cache/update-check.json"
+        label=$(env -u AMI_DISABLE_UPDATE_CHECK -u SUPERINFERENCE_DISABLE_NONESSENTIAL_TRAFFIC -u DISABLE_INSTALLATION_CHECKS HOME="$tmp" USERPROFILE="$tmp" AMI_LAUNCHER_PATH=/opt/ami-ci/ami $AMI --introspect 2>/dev/null | jq -r '.updateCheck.inSessionUpdateStatus.label' 2>/dev/null)
+        cmd=$(env -u AMI_DISABLE_UPDATE_CHECK -u SUPERINFERENCE_DISABLE_NONESSENTIAL_TRAFFIC -u DISABLE_INSTALLATION_CHECKS HOME="$tmp" USERPROFILE="$tmp" AMI_LAUNCHER_PATH=/opt/ami-ci/ami $AMI --introspect 2>/dev/null | jq -r '.updateCheck.inSessionUpdateStatus.command' 2>/dev/null)
+        rm -rf "$tmp"
+        if [ "$label" = "update available · v999.999.999" ] && [ "$cmd" = "/update apply" ]; then
+          bh_pass updateCheck "$fld" "a cached newer release shows '$label' and points at $cmd";
+        else bh_fail updateCheck "$fld" "in-session status wrong: label=$label command=$cmd"; fi ;;
       *)
         local v; v=$(jq -c '.updateCheck["'"$fld"'"]' "$BH_LIVE")
         bh_pass updateCheck "$fld" "field present ($v)" ;;

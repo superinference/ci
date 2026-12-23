@@ -512,10 +512,38 @@ test_plan() {
 
 test_update() {
   section "/update"
+  # A local releases API (AMI_UPDATE_URL is the API base) with a newer release; no request reaches GitHub.
+  local dir port pid out
+  dir=$(mktemp -d); mkdir -p "$dir/releases"
+  printf '{"tag_name":"v999.999.999-1900000000","html_url":"https://example.test/r"}' > "$dir/releases/latest"
+  python3 -I -c 'import http.server,socketserver,sys,os
+os.chdir(sys.argv[1])
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*a): pass
+s=socketserver.TCPServer(("127.0.0.1",0),H); print(s.server_address[1],flush=True); s.serve_forever()' "$dir" > "$dir/port" &
+  pid=$!
+  for _ in $(seq 1 50); do [ -s "$dir/port" ] && break; sleep 0.1; done
+  port=$(cat "$dir/port")
+  out=$(ami_slash "/update" AMI_UPDATE_URL="http://127.0.0.1:$port")
+  assert_contains "$out" "AMI v999.999.999 is available" "/update: names the newer release"
+  # A release binary installs over itself; a development build is given the install command.
+  if [ "$(env -i PATH="$PATH" HOME="$HOME" $AMI --introspect 2>/dev/null | jq -r '.updateCheck.selfUpdate.install')" = "binary" ]; then
+    assert_contains "$out" "/update apply" "/update: says to run /update apply"
+  else
+    assert_contains "$out" "runs from a development build. Install the release with" "/update: a development build is given the install command"
+  fi
+  kill "$pid" 2>/dev/null; rm -rf "$dir"
+  out=$(ami_slash "/update" AMI_UPDATE_URL="http://127.0.0.1:9")
+  assert_contains "$out" "isn't reachable from this machine" "/update: offline, says the releases API cannot be reached"
+}
+
+test_restart() {
+  section "/restart"
+  # Starts AMI again on the same conversation in this terminal; the quit that follows reaches the new process.
   local out
-  out=$(ami_slash "/update")
-  # Should check for updates (may report up-to-date or newer version)
-  assert_nonempty "$out" "/update: has output"
+  out=$(ami_slash "/restart")
+  assert_contains "$out" "Restarting AMI on this conversation" "/restart: restarts on this conversation"
+  assert_contains "$out" "for commands" "/restart: the new AMI is up"
 }
 
 test_index() {

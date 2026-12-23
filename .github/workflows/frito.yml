@@ -106,6 +106,28 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           bash tests/providers.sh
 
+  self-update:
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    needs: install
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y jq expect python3
+
+      - name: Install ami
+        run: |
+          bash tests/ci-install.sh
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: "Suite: Self-update (ami update, --run, offline, startup notice)"
+        env:
+          FRITO_JSON: ${{ secrets.AMI_FRITO }}
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          bash tests/self-update.sh
+
   slash-commands:
     name: slash-commands (${{ matrix.shard }}/10)
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
@@ -119,7 +141,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y jq expect
+        run: sudo apt-get update && sudo apt-get install -y jq expect python3
 
       - name: Install ami
         run: |
