@@ -90,6 +90,9 @@ behave__permissionAutoAnswer() {
             bh_pass permissionAutoAnswer "$fld" "a TUI prompt is auto-answered; a detached run never waits on one (not listed)"
           fi
         fi ;;
+      questions)
+        # A question card needs a model that asks one (ask_user_question), which a keyless binary cannot be made to do.
+        bh_delegated permissionAutoAnswer "$fld" "a question card counts down and, when the answer is allow, picks its (Recommended) option; needs a model that asks, so it is driven over a PTY with a mock model in cli/test/e2e-pty-question-auto-answer.test.ts" ;;
       *)
         bh_fail permissionAutoAnswer "$fld" "new permissionAutoAnswer field without a behavioral check — add one here" ;;
     esac

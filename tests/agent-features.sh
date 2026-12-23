@@ -750,39 +750,6 @@ HAYSTACK
     fi
   fi
 
-  # ── todo_write tool ────────────────────────────────────────────
-  PROBED_TOOLS["todo_write"]=1
-  echo "  $(dim '▸ todo_write tool')"
-  TODO_FILE="$TOOL_TEST_DIR/todo-test.md"
-  pwait "$TOOL_PID"
-  output=$(timeout $AMI_TIMEOUT env -i PATH="$PATH" HOME="$HOME" $ENV_BASE \
-    $TOOL_ENV \
-    $AMI --model "$TOOL_MODEL" --permission-mode auto-allow --max-turns $MAX_TURNS_TOOL \
-    --prompt "Write a TODO item to the file $TODO_FILE with the text: FRITO_TODO_TEST_77" 2>/dev/null) || true
-
-  if [ -z "$output" ]; then
-    skip "tool/todo_write: output" "timed out or empty"
-    skip "tool/todo_write: file created" "no output"
-  elif ! echo "$output" | jq . >/dev/null 2>&1; then
-    skip "tool/todo_write: valid JSON" "non-JSON: ${output:0:60}"
-    skip "tool/todo_write: file created" "non-JSON"
-  else
-    ok=$(echo "$output" | jq -r '.ok')
-    if [ -f "$TODO_FILE" ]; then
-      pass "tool/todo_write: file created"
-      content=$(cat "$TODO_FILE" 2>/dev/null || true)
-      echo "$content" | grep -qi "FRITO_TODO_TEST_77" && pass "tool/todo_write: content correct" || skip "tool/todo_write: content correct" "got: ${content:0:40}"
-    elif [ "$ok" = "true" ]; then
-      skip "tool/todo_write: file created" "ok=true but file not found"
-    elif is_transient "$output"; then
-      skip "tool/todo_write: ok" "transient"
-      skip "tool/todo_write: file created" "transient"
-    else
-      fail "tool/todo_write: ok" "$(echo "$output" | jq -r '.error // empty' | head -c 80)"
-      skip "tool/todo_write: file created" "inference failed"
-    fi
-  fi
-
   # ── web_search tool ────────────────────────────────────────────
   PROBED_TOOLS["web_search"]=1
   echo "  $(dim '▸ web_search tool')"
@@ -1067,9 +1034,6 @@ PYEOF
 
   probe_tool "task_list" \
     "List all current tasks and their statuses."
-
-  probe_tool "todo_read" \
-    "Read and show me the current session todo list."
 
   probe_tool "cron_get" \
     "Show the details of any scheduled cron job; if there are none, say so."

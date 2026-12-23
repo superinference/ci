@@ -15,11 +15,11 @@ fi
 if [ -z "${DISC_COMMANDS+x}" ]; then
   DISC_COMMANDS=(
     add-dir admission agents analytics architect background clear commit
-    compact config context cost diff doctor exit export fast foreground
+    compact config context cost diff doctor export fast foreground
     frito goal help hooks index keybindings loop mcp memory mode model
     output-style permissions plan profile provider provision providers quit
     recap resume review rewind safe-mode search serve session sessions
-    skill skillbook skills status superinference symbols tasks theme
+    skill skillbook skills status superinference symbols theme
     thinking undo update usage
   )
 fi
@@ -31,7 +31,7 @@ if [ -z "${DISC_TOOLS+x}" ]; then
     task_tracker plan_mode task_complete task_output task_kill task_list skill
     cron_create cron_delete cron_list schedule_wakeup enter_worktree
     exit_worktree send_message sleep workflow brief team_create team_delete
-    todo_write config structured_output diagnostics find_references
+    config structured_output diagnostics find_references
     agentic_fetch scout EndConversation
   )
 fi

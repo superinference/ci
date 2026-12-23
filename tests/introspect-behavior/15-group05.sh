@@ -319,17 +319,37 @@ _bh_eef_probe() {
   fi
 }
 
-# ui tests that own an env flag's runtime effect; the path becomes the flag's pointer
-# in tests/introspect-delegated.json (see the delegation ratchet).
+# AMI_REQUIRE_WORKSPACE_TRUST_CONSENT's effect is a refusal, not a different manifest: armed, ami will not start in a
+# workspace nobody has trusted (it says so and exits non-zero); off, it starts. Run both in a fresh folder.
+_bh_eef_trust_consent() {
+  local d out err code
+  d=$(mktemp -d -t bh-trust-XXXXXX); mkdir -p "$d/project" "$d/home"
+  # shellcheck disable=SC2086
+  err=$(cd "$d/project" && timeout 60 env -i PATH="$PATH" HOME="$d/home" $ENV_BASE AMI_REQUIRE_WORKSPACE_TRUST_CONSENT=1 \
+        $AMI --introspect 2>&1 >/dev/null </dev/null); code=$?
+  # shellcheck disable=SC2086
+  out=$(cd "$d/project" && timeout 60 env -i PATH="$PATH" HOME="$d/home" $ENV_BASE AMI_REQUIRE_WORKSPACE_TRUST_CONSENT=0 \
+        $AMI --introspect 2>/dev/null </dev/null)
+  rm -rf "$d"
+  if [ "$code" -ne 0 ] && printf '%s' "$err" | grep -q 'without explicit consent' && printf '%s' "$out" | jq -e . >/dev/null 2>&1; then
+    echo refused
+  else
+    echo "not-refused (exit $code: ${err:0:80})"
+  fi
+}
+
+# ui tests that own an env flag's runtime effect, one per line in eef-ui-tests.tsv; the
+# path becomes the flag's pointer in tests/introspect-delegated.json (see the delegation
+# ratchet).
 declare -gA BH_EEF_VALUES=(
   [AMI_TEAMMATE_MODE]="tmux in-process"
 )
-declare -gA BH_EEF_UI_TEST=(
-  [AMI_PERMISSION_AUTO_ANSWER]="cli/test/e2e-pty-permission-auto-answer.test.ts"
-  [AMI_PERMISSION_TIMEOUT_SECONDS]="cli/test/e2e-pty-permission-auto-answer.test.ts"
-  [AMI_LSP_AUTO_INSTALL]="common/test/lsp-install-offer.test.ts"
-  [AMI_FEEDBACK_ASK]="cli/test/e2e-pty-feedback-ask.test.ts"
-)
+declare -gA BH_EEF_UI_TEST=()
+while IFS=$'\t' read -r _eef_flag _eef_test; do
+  [[ -z "$_eef_flag" || "$_eef_flag" == \#* ]] && continue
+  BH_EEF_UI_TEST[$_eef_flag]=$_eef_test
+done < "$(dirname "${BASH_SOURCE[0]}")/eef-ui-tests.tsv"
+unset _eef_flag _eef_test
 
 behave__experimentalEnvFlags() {
   local base tmpd f affects res running
@@ -348,6 +368,7 @@ behave__experimentalEnvFlags() {
   running=0
   while IFS= read -r f; do [ -z "$f" ] && continue
     [[ "$f" =~ ^[A-Z0-9_]+$ ]] || continue
+    [ "$f" = AMI_REQUIRE_WORKSPACE_TRUST_CONSENT ] && continue   # checked by _bh_eef_trust_consent
     # Rolling pool: start the next probe as soon as one finishes.
     if [ "$running" -ge "$par" ]; then wait -n; running=$((running-1)); fi
     _bh_eef_probe "$f" "$base" "$tmpd" &
@@ -363,7 +384,14 @@ behave__experimentalEnvFlags() {
   # Report EVERY catalog item.
   while IFS= read -r f; do [ -z "$f" ] && continue
     affects=$(bh_item_obj experimentalEnvFlags "$f" | jq -r '.affects // "unspecified"')
-    if [[ "$f" =~ ^[A-Z0-9_]+$ ]]; then
+    if [ "$f" = AMI_REQUIRE_WORKSPACE_TRUST_CONSENT ]; then
+      res=$(_bh_eef_trust_consent)
+      if [ "$res" = refused ]; then
+        bh_pass experimentalEnvFlags "$f" "armed, ami refuses to start in an untrusted workspace and says why; off, it starts (affects $affects)"
+      else
+        bh_fail experimentalEnvFlags "$f" "armed in an untrusted workspace ami should refuse to start: $res"
+      fi
+    elif [[ "$f" =~ ^[A-Z0-9_]+$ ]]; then
       res=$(cat "$tmpd/$f" 2>/dev/null || echo none)
       if [ "$res" = "delta" ]; then
         bh_pass experimentalEnvFlags "$f" "setting $f alters keyless --introspect output (black-box observable env knob; affects $affects)"

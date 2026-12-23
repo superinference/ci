@@ -30,14 +30,16 @@ behave__backgroundWorkflows() {
       tool)
         ok=$(jq -r '.backgroundWorkflows.tool as $t | [.tools[]?.name] | index($t) != null' "$BH_LIVE") ;;
       monitorCommand)
-        ok=$(jq -r '(.backgroundWorkflows.monitorCommand | ltrimstr("/")) as $c | [.commands[]?.name] | index($c) != null' "$BH_LIVE") ;;
-      flowsActions)
-        # Every action has its form in the command's usage text: list = /flows,
-        # show = /flows <id>, any other action = /flows <action> ….
-        ok=$(jq -r '(.backgroundWorkflows.monitorCommand | ltrimstr("/")) as $c
-          | ([.commands[]? | select(.name == $c) | .description] | first // "") as $d
-          | (.backgroundWorkflows.flowsActions | length > 0)
-            and ([.backgroundWorkflows.flowsActions[]
+        # The command may carry a subcommand ("/agents workflows"): its first word must be a command.
+        ok=$(jq -r '(.backgroundWorkflows.monitorCommand | ltrimstr("/") | split(" ")[0]) as $c | [.commands[]?.name] | index($c) != null' "$BH_LIVE") ;;
+      actions|flowsActions)
+        # Every action has its form in the command's usage text: list = /agents workflows,
+        # show = /agents workflows <id>, any other action = /agents workflows <action> ….
+        # (Releases before 1.0.0 name the field flowsActions and the command /flows.)
+        ok=$(jq -r --arg f "$fld" '(.backgroundWorkflows.monitorCommand | ltrimstr("/")) as $c
+          | ([.commands[]? | select(.name == ($c | split(" ")[0])) | .description] | first // "") as $d
+          | (.backgroundWorkflows[$f] | length > 0)
+            and ([.backgroundWorkflows[$f][]
                   | (if . == "list" then "/" + $c elif . == "show" then $c + " <" else $c + " " + . end) as $form
                   | select(($d | contains($form)) | not)] | length == 0)' "$BH_LIVE") ;;
       gate)

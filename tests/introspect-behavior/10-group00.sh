@@ -321,7 +321,7 @@ behave__inspectorTabs() {
     if [ -z "$label" ]; then
       bh_fail inspectorTabs "$t" "inspector tab '$t' has no label"
     else
-      bh_delegated inspectorTabs "$t" "TUI inspector pane ('$label') rendered/selected only inside the interactive Ink TUI; its switching behavior is not observable from a keyless headless CLI — covered white-box in ui cli/test/mcp-inspector.test.ts + repl-components render tests"
+      bh_delegated inspectorTabs "$t" "TUI inspector pane ('$label') rendered/selected only inside the interactive Ink TUI; its switching behavior is not observable from a keyless headless CLI — covered by the ui Tab-menu walk, cli/test/e2e-pty-tab-menu-walk.test.ts, which opens every tab"
     fi
   done < <(bh_list_items inspectorTabs)
 }

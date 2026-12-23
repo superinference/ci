@@ -81,12 +81,12 @@ section "Command Discovery"
 # is unavailable (offline/older binary).
 STATIC_COMMANDS=(
   add-dir admission agents analytics architect background clear commit
-  compact config context cost diff doctor exit export fast foreground
+  compact config context cost diff doctor export fast foreground
   frito goal help hooks index init keybindings loop mcp memory mode model
   output-style permissions plan plugin profile provider provision providers quit
   recap reload-plugins resume review rewind safe-mode sandbox search serve
-  session sessions settings skill skillbook skills status statusline
-  superinference symbols tasks theme thinking undo update usage
+  session sessions skill skillbook skills status statusline
+  superinference symbols theme thinking undo update usage
 )
 MANIFEST_COMMANDS=$($AMI --introspect 2>/dev/null | jq -r '.commands[]?.name // empty' 2>/dev/null | sort -u || true)
 if [ -n "$MANIFEST_COMMANDS" ]; then
@@ -194,7 +194,6 @@ test_help() {
 }
 
 test_quit() { pass "/quit: tested (used to exit every expect session)"; }
-test_exit() { pass "/exit: alias for /quit"; }
 
 test_providers() {
   section "/providers"
@@ -294,19 +293,9 @@ test_yolo() {
   fi
 }
 
-test_login() {
-  section "/login"
-  assert_slash_says "/login" "Usage: /login <provider>" "/login: lists providers and usage"
-}
-
 test_accounts() {
   section "/accounts"
   assert_slash_says "/accounts" "Subscription accounts \(0\)" "/accounts: no accounts in a clean HOME"
-}
-
-test_account() {
-  section "/account"
-  assert_slash_says "/account" "Subscription accounts \(0\)" "/account: alias of /accounts"
 }
 
 test_admission() {
@@ -667,14 +656,6 @@ test_rewind() {
   pass "/rewind: executed without crash"
 }
 
-test_tasks() {
-  section "/tasks"
-  if [ -z "$SLASH_KEY" ]; then skip "/tasks" "no provider key"; return; fi
-  local out
-  out=$(ami_slash "/tasks" $SLASH_ENV)
-  pass "/tasks: executed without crash"
-}
-
 test_skill() {
   section "/skill"
   if [ -z "$SLASH_KEY" ]; then skip "/skill" "no provider key"; return; fi
@@ -728,13 +709,6 @@ test_sandbox() {
   local out
   out=$(ami_slash "/sandbox")
   pass "/sandbox: executed without crash"
-}
-
-test_settings() {
-  section "/settings"
-  # Alias for /config (view) — same key requirement as /config.
-  if [ -z "$SLASH_KEY" ]; then skip "/settings" "no provider key"; return; fi
-  assert_slash_output "/settings" "/settings" >/dev/null
 }
 
 test_statusline() {
@@ -799,10 +773,8 @@ _slash_detail() {
 
 # ── Safe display / toggle commands (driven through the keyless TUI) ──
 
-test_allowed-tools()    { section "/allowed-tools";    _slash_display "/allowed-tools" "/allowed-tools" >/dev/null; }
 test_auth-status()      { section "/auth-status";      _slash_display "/auth-status" "/auth-status" >/dev/null; }
 test_auto-memory()      { section "/auto-memory";      local o; o=$(_slash_display "/auto-memory" "/auto-memory"); _slash_detail "$o" "memory|auto|on|off|enabled|disabled" "/auto-memory: shows toggle state"; }
-test_bashes()           { section "/bashes";           _slash_display "/bashes" "/bashes" >/dev/null; }
 test_brief()            { section "/brief";            local o; o=$(_slash_display "/brief" "/brief"); _slash_detail "$o" "brief|concise|on|off" "/brief: shows mode state"; }
 test_buddy()            { section "/buddy";            _slash_display "/buddy" "/buddy" >/dev/null; }
 test_cli-tools()        { section "/cli-tools";        _slash_display "/cli-tools" "/cli-tools" >/dev/null; }
@@ -810,43 +782,32 @@ test_color()            { section "/color";            local o; o=$(_slash_displ
 test_copy()             { section "/copy";             _slash_display "/copy" "/copy" >/dev/null; }
 test_debug()            { section "/debug";            _slash_display "/debug" "/debug" >/dev/null; }
 test_editor()           { section "/editor";           _slash_display "/editor" "/editor" >/dev/null; }
-test_effort()           { section "/effort";           local o; o=$(_slash_display "/effort" "/effort"); _slash_detail "$o" "off|low|medium|high|max|auto|effort" "/effort: shows valid levels"; }
 test_env()              { section "/env";              _slash_display "/env" "/env" >/dev/null; }
 test_environment()      { section "/environment";      local o; o=$(_slash_display "/environment" "/environment"); _slash_detail "$o" "branch|commit|platform|terminal|node|version" "/environment: shows platform/git report"; }
 test_files()            { section "/files";            _slash_display "/files" "/files" >/dev/null; }
 test_findfile()         { section "/findfile";         _slash_display "/findfile" "/findfile" >/dev/null; }
 test_ide()              { section "/ide";              _slash_display "/ide" "/ide" >/dev/null; }
-test_inbox()            { section "/inbox";            _slash_display "/inbox" "/inbox" >/dev/null; }
 test_language()         { section "/language";         local o; o=$(_slash_display "/language" "/language"); _slash_detail "$o" "language|english|default|preferred" "/language: shows current language"; }
 test_mailbox()          { section "/mailbox";          _slash_display "/mailbox" "/mailbox" >/dev/null; }
 test_notify()           { section "/notify";           local o; o=$(_slash_display "/notify" "/notify"); _slash_detail "$o" "notif|channel|auto|dbus|iterm" "/notify: shows notification channel"; }
 test_output-gate()      { section "/output-gate";      local o; o=$(_slash_display "/output-gate" "/output-gate"); _slash_detail "$o" "gate|output|on|off" "/output-gate: shows gate state"; }
-test_peers()            { section "/peers";            _slash_display "/peers" "/peers" >/dev/null; }
-test_plugins()          { section "/plugins";          _slash_display "/plugins" "/plugins" >/dev/null; }
-test_marketplace()      { section "/marketplace";      _slash_display "/marketplace" "/marketplace" >/dev/null; }
 test_privacy()          { section "/privacy";          local o; o=$(_slash_display "/privacy" "/privacy"); _slash_detail "$o" "privacy|telemetry|opt" "/privacy: shows privacy posture"; }
 test_ps()               { section "/ps";               _slash_display "/ps" "/ps" >/dev/null; }
 test_release-notes()    { section "/release-notes";    _slash_display "/release-notes" "/release-notes" >/dev/null; }
 test_session-env()      { section "/session-env";      _slash_display "/session-env" "/session-env" >/dev/null; }
 test_setting-sources()  { section "/setting-sources";  local o; o=$(_slash_display "/setting-sources" "/setting-sources"); _slash_detail "$o" "managed|user|project|source|setting" "/setting-sources: lists config sources"; }
-test_stats()            { section "/stats";            _slash_display "/stats" "/stats" >/dev/null; }
 test_swarm-permissions(){ section "/swarm-permissions"; _slash_display "/swarm-permissions" "/swarm-permissions" >/dev/null; }
 test_syntax()           { section "/syntax";           local o; o=$(_slash_display "/syntax" "/syntax"); _slash_detail "$o" "syntax|highlight|on|off" "/syntax: shows highlight state"; }
 test_tag()              { section "/tag";              _slash_display "/tag" "/tag" >/dev/null; }
-test_todo()             { section "/todo";             _slash_display "/todo" "/todo" >/dev/null; }
 test_todos()            { section "/todos";            _slash_display "/todos" "/todos" >/dev/null; }
 test_version()          { section "/version";          local o; o=$(_slash_display "/version" "/version"); _slash_detail "$o" "v?[0-9]+\.[0-9]+\.[0-9]+|version" "/version: shows semver"; }
 test_vim()              { section "/vim";              local o; o=$(_slash_display "/vim" "/vim"); _slash_detail "$o" "vim|normal|insert|composer|mode" "/vim: shows editing mode"; }
 test_year()             { section "/year";             local o; o=$(_slash_display "/year" "/year"); _slash_detail "$o" "year|review|20[0-9][0-9]|session|spend" "/year: shows year-in-review"; }
-test_continue()         { section "/continue";         _slash_display "/continue" "/continue" >/dev/null; }
-test_checkpoint()       { section "/checkpoint";       _slash_display "/checkpoint" "/checkpoint" >/dev/null; }
 test_remove-dir()       { section "/remove-dir";       _slash_display "/remove-dir" "/remove-dir" >/dev/null; }
 test_terminal-setup()   { section "/terminal-setup";   _slash_display "/terminal-setup" "/terminal-setup" >/dev/null; }
 test_attach()           { section "/attach";           _slash_display "/attach" "/attach" >/dev/null; }            # no-arg lists live sessions
 test_attention-log()    { section "/attention-log";    _slash_display "/attention-log" "/attention-log" >/dev/null; } # no-arg shows the finish-drop log
 test_recover()          { section "/recover";          _slash_display "/recover" "/recover" >/dev/null; }           # no-arg lists recovery points (rollback is with-arg)
-test_new()              { section "/new";              _slash_display "/new" "/new" >/dev/null; }
-test_reset()            { section "/reset";            _slash_display "/reset" "/reset" >/dev/null; }
 test_fork()             { section "/fork";             _slash_display "/fork" "/fork" >/dev/null; }
 test_branch()           { section "/branch";           _slash_display "/branch" "/branch" >/dev/null; }
 test_lorem-ipsum()      { section "/lorem-ipsum";      local o; o=$(ami_slash "/lorem-ipsum"); if [ "${#o}" -gt 80 ]; then pass "/lorem-ipsum: generated filler (${#o}B)"; else skip "/lorem-ipsum: generated filler" "short/empty keyless output (${#o}B)"; fi; }
@@ -854,9 +815,7 @@ test_lorem-ipsum()      { section "/lorem-ipsum";      local o; o=$(ami_slash "/
 # Commands added with the fleet/workflow/worktree surfaces. Keyless views run for
 # real; the interactive overlays (fleet, diff-review) are exercised for a clean
 # open+quit and asserted wired. Content checks are soft (_slash_detail).
-test_flows()            { section "/flows";            local o; o=$(_slash_display "/flows" "/flows"); _slash_detail "$o" "workflow|flow|run" "/flows: lists background workflow runs"; }
 test_worktrees()        { section "/worktrees";        local o; o=$(_slash_display "/worktrees" "/worktrees"); _slash_detail "$o" "worktree" "/worktrees: lists worktrees + reaping plan"; }
-test_fleet()            { section "/fleet";            assert_registered fleet "/fleet"; _slash_display "/fleet" "/fleet" >/dev/null; }          # interactive overlay
 test_diff-review()      { section "/diff-review";      assert_registered diff-review "/diff-review"; _slash_display "/diff-review" "/diff-review" >/dev/null; }   # interactive overlay
 
 # ── Commands unsafe to execute in CI — assert wired, do NOT run ──────
@@ -865,10 +824,7 @@ test_diff-review()      { section "/diff-review";      assert_registered diff-re
 # and model-dependent drafting (paid/slow, no deterministic keyless path).
 
 test_logout()           { section "/logout";           assert_registered logout "/logout"; }            # wipes credentials
-test_signout()          { section "/signout";          assert_registered signout "/signout"; }           # alias of /logout
 test_commit-push-pr()   { section "/commit-push-pr";   assert_registered commit-push-pr "/commit-push-pr"; } # git commit/push/PR
-test_pr()               { section "/pr";               assert_registered pr "/pr"; }                     # git commit/push/PR
-test_sh()               { section "/sh";               assert_registered sh "/sh"; }                     # interactive subshell
 test_shell()            { section "/shell";            assert_registered shell "/shell"; }               # interactive subshell
 test_heapdump()         { section "/heapdump";         assert_registered heapdump "/heapdump"; }         # writes heap snapshot to disk
 test_dream()            { section "/dream";            assert_registered dream "/dream"; }               # LLM memory-consolidation pass
@@ -881,7 +837,6 @@ test_skillify()         { section "/skillify";         assert_registered skillif
 test_init-verifiers()   { section "/init-verifiers";   assert_registered init-verifiers "/init-verifiers"; } # LLM verifier planning
 test_security-review()  { section "/security-review";  assert_registered security-review "/security-review"; } # LLM security review
 test_bug()              { section "/bug";              assert_registered bug "/bug"; }                   # drafts GitHub issue / opens editor
-test_feedback()         { section "/feedback";         assert_registered feedback "/feedback"; }         # drafts GitHub issue / opens editor
 test_pr-comments()      { section "/pr-comments";      assert_registered pr-comments "/pr-comments"; }   # fetches live GitHub PR comments
 test_btw()              { section "/btw";              assert_registered btw "/btw"; }                   # forked tool-less LLM side-question
 test_rename()           { section "/rename";           assert_registered rename "/rename"; }             # no-arg regenerates name via LLM

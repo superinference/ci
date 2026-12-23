@@ -112,7 +112,8 @@ SCENARIOS = {
                                args=YOLO, files={"a.txt": "one\n"},
                                # detached runs only checkpoint on explicit opt-in
                                env={"SUPERINFERENCE_ENABLE_SDK_FILE_CHECKPOINTING": "1"}),
-    "todo_update": dict(script=[tool("todo_write", todos=[{"content": "do it", "status": "in_progress", "activeForm": "doing it"}]), text("fin")], args=YOLO),
+    # The checklist is task_tracker: a change to it emits todo_update.
+    "todo_update": dict(script=[tool("task_tracker", action="create", subject="do it", activeForm="doing it"), text("fin")], args=YOLO),
     "task_updated": dict(script=[tool("task_tracker", action="create", subject="ci task", description="from ci"), text("fin")], args=YOLO),
     "skill_activated": dict(script=[tool("skill", skill="__SKILL__"), text("fin")], args=YOLO),
     "background_task_complete": dict(script=[tool("bash", command="echo bg", run_in_background=True),
