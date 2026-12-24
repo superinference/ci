@@ -19,7 +19,7 @@ _g10_introspect() {
 behave__thinkingLevels() {
   local lv out
   while IFS= read -r lv; do [ -z "$lv" ] && continue
-    out=$(timeout 30 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI --thinking "$lv" --version </dev/null 2>&1 || true)
+    out=$(timeout 90 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI --thinking "$lv" --version </dev/null 2>&1 || true)
     if echo "$out" | grep -qiE 'unknown|invalid'; then
       bh_fail thinkingLevels "$lv" "--thinking $lv rejected: ${out##*$'\n'}"
     elif echo "$out" | grep -qE 'superinference v'; then

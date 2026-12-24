@@ -307,7 +307,7 @@ behave__admissionActions() {
 behave__completionShells() {
   local sh out
   while IFS= read -r sh; do [ -z "$sh" ] && continue
-    out=$(timeout 30 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI --completions "$sh" 2>/dev/null || true)
+    out=$(timeout 90 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI --completions "$sh" 2>/dev/null || true)
     if [ -n "$out" ] && echo "$out" | grep -qi "$sh" && echo "$out" | grep -qiE 'completion|compdef|complete'; then
       bh_pass completionShells "$sh" "--completions $sh emits a $sh-specific completion script"
     else

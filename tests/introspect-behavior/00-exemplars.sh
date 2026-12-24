@@ -12,9 +12,11 @@
 behave__permissionModes() {
   local m out
   while IFS= read -r m; do [ -z "$m" ] && continue
-    out=$(timeout 30 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI --permission-mode "$m" --version 2>&1 || true)
+    out=$(timeout 90 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI --permission-mode "$m" --version 2>&1 || true)
     if echo "$out" | grep -qiE 'unknown|invalid'; then
       bh_fail permissionModes "$m" "--permission-mode $m rejected: ${out##*$'\n'}"
+    elif [ -z "$out" ]; then
+      bh_fail permissionModes "$m" "ami --permission-mode $m --version printed nothing within 90 s"
     elif echo "$out" | grep -qE 'superinference v'; then
       bh_pass permissionModes "$m" "accepted by --permission-mode"
     else

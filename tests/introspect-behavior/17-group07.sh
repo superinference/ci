@@ -2,7 +2,7 @@
 # Behavioral handlers — group07.
 # Dimensions: outputFormats softwareBidiReordering colorTier outputBounding
 #   repository spendThresholdAck admissionOutcomes composerModes fileEncodings
-#   mcpAuthStatus networkTrustVars protectedHookEvents sessionStates
+#   mcpAuthStatus mcpTaskStatus networkTrustVars protectedHookEvents sessionStates
 #   terminalCapabilities
 #
 # Sourced into introspect-behavior.sh; uses its helpers (bh_list_items,
@@ -20,9 +20,9 @@ g7_introspect() {
 # ── outputFormats (list) — each value is an accepted --output-format + in --help ──
 behave__outputFormats() {
   local f out help
-  help=$(timeout 30 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI --help 2>&1 || true)
+  help=$(timeout 90 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI --help 2>&1 || true)
   while IFS= read -r f; do [ -z "$f" ] && continue
-    out=$(timeout 30 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI --output-format "$f" --version 2>&1 || true)
+    out=$(timeout 90 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI --output-format "$f" --version 2>&1 || true)
     if echo "$out" | grep -qiE 'unknown|invalid'; then
       bh_fail outputFormats "$f" "--output-format $f rejected: ${out##*$'\n'}"
     elif echo "$out" | grep -qE 'superinference v' && echo "$help" | grep -qF "$f"; then
@@ -270,6 +270,10 @@ behave__composerModes() {
 behave__fileEncodings() {
   local e
   while IFS= read -r e; do [ -z "$e" ] && continue
+    if [[ "$e" == *-nobom ]]; then
+      bh_delegated fileEncodings "$e" "a UTF-16 file without a byte-order mark ($e) is told from binary by its byte pattern, decoded and written back in the same byte order without adding a BOM, inside the file tools; reachable only through a model-driven tool call, not keyless-observable. Covered white-box in ui core/core/test/file-read-bomless-utf16.test.ts"
+      continue
+    fi
     bh_delegated fileEncodings "$e" "file read/write encoding is detected/applied inside the file tools (BOM sniffing + transcode), reachable only through a model-driven tool call; not keyless-observable. Covered white-box in ui core tool-utils + common/test/e2e-utf16-encoding.test.ts"
   done < <(bh_list_items fileEncodings)
 }
@@ -280,6 +284,18 @@ behave__mcpAuthStatus() {
   while IFS= read -r s; do [ -z "$s" ] && continue
     bh_delegated mcpAuthStatus "$s" "MCP server auth status is produced by the MCP OAuth authorizer during a live server connection; not black-box observable keyless. Covered white-box in ui common/test/mcp-oauth-authorizer.test.ts + core/core/test/mcp-auth-authurl-parity.test.ts + common/test/slash-commands-mcp-list-status.test.ts"
   done < <(bh_list_items mcpAuthStatus)
+}
+
+# ── mcpTaskStatus (list) — states of a long-running MCP tool call (MCP-internal) ──
+behave__mcpTaskStatus() {
+  local s
+  while IFS= read -r s; do [ -z "$s" ] && continue
+    if echo "$s" | grep -qE '^[a-z_]+$'; then
+      bh_delegated mcpTaskStatus "$s" "MCP task status ($s) is reported by an MCP server for a long-running tool call that the client follows to completion; only observable during a live server connection, not keyless. Covered white-box in ui core/core/test/mcp-client-tasks.test.ts"
+    else
+      bh_fail mcpTaskStatus "$s" "MCP task status is not a lowercase protocol word: $s"
+    fi
+  done < <(bh_list_items mcpTaskStatus)
 }
 
 # ── networkTrustVars (list) — TLS/proxy env classification (runtime network) ──

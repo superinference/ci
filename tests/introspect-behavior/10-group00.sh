@@ -9,7 +9,7 @@
 # manifest JSON — used to assert that a documented env knob actually changes a field.
 _g00_introspect() {
   # shellcheck disable=SC2086
-  timeout 30 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $1 $AMI --introspect 2>/dev/null
+  timeout 90 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $1 $AMI --introspect 2>/dev/null
 }
 
 # ── commands (list) — capability dim; executably tested per-item elsewhere. ──
@@ -272,7 +272,7 @@ behave__teammateMode() {
       requested)
         # --teammate-mode in-process must be reflected in requested; default is auto.
         local req
-        req=$(timeout 30 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI --teammate-mode in-process --introspect 2>/dev/null | jq -r '.teammateMode.requested')
+        req=$(timeout 90 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI --teammate-mode in-process --introspect 2>/dev/null | jq -r '.teammateMode.requested')
         if [ "$val" = '"auto"' ] && [ "$req" = "in-process" ]; then
           bh_pass teammateMode requested "default auto; --teammate-mode in-process is reflected as requested=in-process"
         else

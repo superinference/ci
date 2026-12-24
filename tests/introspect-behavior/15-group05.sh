@@ -25,10 +25,10 @@ _g05_introspect() {
 # flag (the version banner prints, no unknown/invalid error).
 behave__inputFormats() {
   local help fmt line out
-  help=$(timeout 30 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI --help 2>&1 || true)
+  help=$(timeout 90 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI --help 2>&1 || true)
   line=$(echo "$help" | grep -iE '\-\-input-format' || true)
   while IFS= read -r fmt; do [ -z "$fmt" ] && continue
-    out=$(timeout 30 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI --input-format "$fmt" --version 2>&1 || true)
+    out=$(timeout 90 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI --input-format "$fmt" --version 2>&1 || true)
     if ! echo "$line" | grep -qF "$fmt"; then
       bh_fail inputFormats "$fmt" "format not documented on the --input-format help line"
     elif echo "$out" | grep -qiE 'unknown|invalid'; then

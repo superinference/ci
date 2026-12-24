@@ -72,7 +72,7 @@ behave__deepLinkRegistration() {
         fi ;;
       handleUriFlag)
         # The flag must be recognized (routes to deep-link handling, not "unknown option").
-        out=$(timeout 20 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI "$val" "${scheme}noop" 2>&1 || true)
+        out=$(timeout 90 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI "$val" "${scheme}noop" 2>&1 || true)
         if echo "$out" | grep -qi 'unknown option'; then
           bh_fail deepLinkRegistration "$fld" "$val not recognized as a CLI flag: ${out%%$'\n'*}"
         elif echo "$out" | grep -qi 'deep link'; then

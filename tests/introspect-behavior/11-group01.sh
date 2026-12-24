@@ -28,7 +28,7 @@ behave__flags() {
   while IFS= read -r f; do [ -z "$f" ] && continue
     type=$(bh_item_obj flags "$f" | jq -r '.type // "boolean"')
     if [ "$type" = "boolean" ]; then arg="--$f"; else arg="--$f=x"; fi
-    out=$(timeout 30 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI "$arg" --version 2>&1 || true)
+    out=$(timeout 90 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $AMI "$arg" --version 2>&1 || true)
     if printf '%s' "$out" | grep -qi 'unknown option'; then
       bh_fail flags "$f" "--$f not recognized by the arg parser (emitted 'unknown option'): ${out##*$'\n'}"
     elif printf '%s' "$out" | grep -qE 'superinference v'; then

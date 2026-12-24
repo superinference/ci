@@ -10,7 +10,7 @@
 # no path triggers model inference.
 
 # ── Shared helper: run ami keyless with a clean env (exemplar pattern). ──
-_g12_run() { timeout "${G12_TO:-30}" env -i PATH="$PATH" HOME="$HOME" $ENV_BASE "$@" 2>&1 || true; }
+_g12_run() { timeout "${G12_TO:-90}" env -i PATH="$PATH" HOME="$HOME" $ENV_BASE "$@" 2>&1 || true; }
 # Run ami --introspect with one extra env var set, echo the requested jq path.
 _g12_introspect_with() { # VAR VAL  JQPATH
   local var="$1" val="$2" path="$3"

@@ -2190,7 +2190,9 @@
     "itemGate": true,
     "items": [
       "utf-16be",
+      "utf-16be-nobom",
       "utf-16le",
+      "utf-16le-nobom",
       "utf-8",
       "utf-8-bom"
     ]
@@ -2406,6 +2408,17 @@
       "error",
       "ok",
       "unsupported"
+    ]
+  },
+  "mcpTaskStatus": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "cancelled",
+      "completed",
+      "failed",
+      "input_required",
+      "working"
     ]
   },
   "mcpOAuthClientSecretEnv": {

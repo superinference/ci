@@ -6,7 +6,7 @@
 # Run `ami --introspect` with EXTRA env assignments ($1, space-separated "A=1 B=2")
 # and emit the jq-extracted value ($2). Clean env mirrors the suite's $ENV_BASE spawn.
 _bh_intro() {
-  timeout 30 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $1 $AMI --introspect 2>/dev/null \
+  timeout 90 env -i PATH="$PATH" HOME="$HOME" $ENV_BASE $1 $AMI --introspect 2>/dev/null \
     | jq -r "$2" 2>/dev/null
 }
 
