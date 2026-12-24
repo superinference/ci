@@ -200,7 +200,6 @@ behave__updateCheck() {
       maxVersion)         _uc_eq maxVersion "AMI_MAX_UPDATE_VERSION=9.9.9" 9.9.9 ;;
       requiredVersion)    _uc_eq requiredVersion "AMI_REQUIRED_MIN_VERSION=9.9.9" 9.9.9 ;;
       compatRange)        _uc_eq compatRange "AMI_UPDATE_COMPAT_RANGE=>=0.1.0" ">=0.1.0" ;;
-      installScope)       _uc_eq installScope "AMI_INSTALL_SCOPE=global" global ;;
       releaseNotesEnabled)_uc_eq releaseNotesEnabled "AMI_UPDATE_RELEASE_NOTES=1" true ;;
       changelogUrl)       _uc_eq changelogUrl "AMI_CHANGELOG_URL=https://example.test/c.md" "https://example.test/c.md" ;;
       noticeCount)        _uc_eq noticeCount "AMI_UPDATE_NOTICE_COUNT=3" 3 ;;
@@ -208,10 +207,6 @@ behave__updateCheck() {
       singleFlight)       _uc_eq singleFlight "AMI_UPDATE_SINGLE_FLIGHT=1" true ;;
       channelConfigFile|changelogCacheFile|cacheFile|updateLockFile) _uc_path "$fld" ;;
       checkIntervalMs|maxReleaseNotesShown) _uc_posint "$fld" ;;
-      installScopeReconciliation)
-        local c; c=$(_g04_intro "AMI_INSTALL_SCOPE=global" '.updateCheck.installScopeReconciliation.configured')
-        if [ "$c" = "global" ]; then bh_pass updateCheck "$fld" "reconciliation.configured reflects AMI_INSTALL_SCOPE override (global)";
-        else bh_fail updateCheck "$fld" "reconciliation did not reflect AMI_INSTALL_SCOPE (configured=$c)"; fi ;;
       selfUpdate)
         # A release binary (the launcher sets AMI_LAUNCHER_PATH to itself; a bundle run takes the value given here) is
         # replaced in its own folder by the install script, then /restart starts it on the same conversation.

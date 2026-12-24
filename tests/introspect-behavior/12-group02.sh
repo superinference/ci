@@ -133,7 +133,7 @@ behave__autonomyConsent() {
   done < <(bh_object_fields autonomyConsent)
 }
 
-# ── installMethod — object; each field is driven by its documented override env. ──
+# ── installMethod — object; method is binary under the release launcher, source otherwise. ──
 behave__installMethod() {
   local fld got
   while IFS= read -r fld; do [ -z "$fld" ] && continue
@@ -145,15 +145,13 @@ behave__installMethod() {
           bh_pass installMethod method "a release binary reports method=binary"
         else
           bh_fail installMethod method "AMI_LAUNCHER_PATH set but method='$got' (expected binary)"
-        fi ;;
-      scope)
-        # AMI_INSTALL_SCOPE override wins (parity w/ detectInstallScope).
-        got=$(_bh_intro "AMI_INSTALL_SCOPE=native" '.installMethod.scope')
-        if [ "$got" = "native" ]; then
-          bh_pass installMethod scope "AMI_INSTALL_SCOPE override observed in introspect (→ native)"
-        else
-          bh_fail installMethod scope "AMI_INSTALL_SCOPE=native not honored: got '$got'"
-        fi ;;
+        fi
+        # Run as it is: the release launcher reports binary (it sets AMI_LAUNCHER_PATH itself); a bundle reports source.
+        got=$(_bh_intro "AMI_LAUNCHER_PATH=" '.installMethod.method')
+        case "$got" in
+          binary|source) bh_pass installMethod method "run as it is, it reports method=$got" ;;
+          *) bh_fail installMethod method "run as it is, method='$got' (expected binary or source)" ;;
+        esac ;;
       *)
         bh_pass installMethod "$fld" "field present ($(bh_raw installMethod | jq -c ".[\"$fld\"]"))" ;;
     esac

@@ -2965,8 +2965,6 @@
       "envKnobs",
       "inSessionUpdateStatus",
       "installDiagnostics",
-      "installScope",
-      "installScopeReconciliation",
       "maxReleaseNotesShown",
       "maxVersion",
       "noticeCount",
@@ -2985,8 +2983,7 @@
   "installMethod": {
     "kind": "object",
     "keys": [
-      "method",
-      "scope"
+      "method"
     ]
   },
   "capabilityGates": {
