@@ -236,12 +236,10 @@
     "kind": "list",
     "itemGate": true,
     "items": [
-      "account",
       "accounts",
       "add-dir",
       "admission",
       "agents",
-      "allowed-tools",
       "analytics",
       "architect",
       "attach",
@@ -249,13 +247,11 @@
       "auth-status",
       "auto-memory",
       "background",
-      "bashes",
       "branch",
       "brief",
       "btw",
       "buddy",
       "bug",
-      "checkpoint",
       "clear",
       "cli-tools",
       "color",
@@ -264,7 +260,6 @@
       "compact",
       "config",
       "context",
-      "continue",
       "copy",
       "cost",
       "debug",
@@ -275,17 +270,12 @@
       "dream",
       "drop",
       "editor",
-      "effort",
       "env",
       "environment",
-      "exit",
       "export",
       "fast",
-      "feedback",
       "files",
       "findfile",
-      "fleet",
-      "flows",
       "foreground",
       "fork",
       "frito",
@@ -294,35 +284,28 @@
       "help",
       "hooks",
       "ide",
-      "inbox",
       "index",
       "init",
       "init-verifiers",
       "insights",
       "keybindings",
       "language",
-      "login",
       "logout",
       "loop",
       "lorem-ipsum",
       "magic-docs",
       "mailbox",
       "maintain-docs",
-      "marketplace",
       "mcp",
       "memory",
       "mode",
       "model",
-      "new",
       "notify",
       "output-gate",
       "output-style",
-      "peers",
       "permissions",
       "plan",
       "plugin",
-      "plugins",
-      "pr",
       "pr-comments",
       "privacy",
       "profile",
@@ -339,7 +322,7 @@
       "remember",
       "remove-dir",
       "rename",
-      "reset",
+      "restart",
       "resume",
       "review",
       "rewind",
@@ -352,15 +335,11 @@
       "session-env",
       "sessions",
       "setting-sources",
-      "settings",
-      "sh",
       "shell",
-      "signout",
       "skill",
       "skillbook",
       "skillify",
       "skills",
-      "stats",
       "status",
       "statusline",
       "suggest",
@@ -370,11 +349,9 @@
       "symbols",
       "syntax",
       "tag",
-      "tasks",
       "terminal-setup",
       "theme",
       "thinking",
-      "todo",
       "todos",
       "undo",
       "update",
@@ -384,6 +361,37 @@
       "worktrees",
       "year",
       "yolo"
+    ]
+  },
+  "relocatedCommands": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "account",
+      "allowed-tools",
+      "bashes",
+      "checkpoint",
+      "continue",
+      "effort",
+      "exit",
+      "feedback",
+      "fleet",
+      "flows",
+      "inbox",
+      "login",
+      "marketplace",
+      "new",
+      "peers",
+      "plugins",
+      "pr",
+      "reset",
+      "settings",
+      "sh",
+      "signout",
+      "stats",
+      "tasks",
+      "todo",
+      "workflows"
     ]
   },
   "tools": {
@@ -433,8 +441,6 @@
       "task_tracker",
       "team_create",
       "team_delete",
-      "todo_read",
-      "todo_write",
       "tool_search",
       "web_fetch",
       "web_search",
@@ -497,6 +503,7 @@
       "dump-system-prompt",
       "effort",
       "env",
+      "export-prompts",
       "extra-body",
       "fallback-model",
       "fork-session",
@@ -529,6 +536,10 @@
       "quiet",
       "resume",
       "resume-session-at",
+      "review-gate",
+      "review-owner",
+      "review-paths",
+      "review-protected",
       "rewind-files",
       "run-command",
       "scrollback-lines",
@@ -778,9 +789,9 @@
   "backgroundWorkflows": {
     "kind": "object",
     "keys": [
+      "actions",
       "behavior",
       "defaultDetached",
-      "flowsActions",
       "gate",
       "monitorCommand",
       "sizeConfigKey",
@@ -853,6 +864,45 @@
       "gateway",
       "native",
       "openai_compatible"
+    ]
+  },
+  "teamOrchestration": {
+    "kind": "object",
+    "keys": [
+      "activation",
+      "board",
+      "budget",
+      "exportPromptsFlag",
+      "headlessStrippedTools",
+      "mcpToolPolicy",
+      "policies",
+      "reviewGate",
+      "wakeRamp"
+    ]
+  },
+  "searchBackend": {
+    "kind": "object",
+    "keys": [
+      "ripgrep"
+    ]
+  },
+  "prerequisites": {
+    "kind": "object",
+    "keys": [
+      "fixHint",
+      "problemStates",
+      "reportedOn",
+      "states",
+      "tracked"
+    ]
+  },
+  "testAdvice": {
+    "kind": "object",
+    "keys": [
+      "autonomousRuns",
+      "interactiveSessions",
+      "userInstructionExamples",
+      "yieldsToUserInstruction"
     ]
   },
   "teammateExecution": {
@@ -1670,6 +1720,7 @@
       "default",
       "maxSeconds",
       "minSeconds",
+      "questions",
       "seconds",
       "secondsEnv"
     ]
@@ -1939,6 +1990,15 @@
       "plugin",
       "skill",
       "tool"
+    ]
+  },
+  "lspInstallHintPlatforms": {
+    "kind": "list",
+    "itemGate": true,
+    "items": [
+      "darwin",
+      "linux",
+      "win32"
     ]
   },
   "autonomySafetyBreakers": {
@@ -2533,7 +2593,27 @@
       "deferredSurfaces",
       "finishDropCauses",
       "livenessStates",
-      "statuses"
+      "statuses",
+      "surfaces"
+    ]
+  },
+  "agentView": {
+    "kind": "object",
+    "keys": [
+      "description",
+      "groupKinds",
+      "surfaces",
+      "teamGrouping",
+      "vocabulary",
+      "workflowGrouping"
+    ]
+  },
+  "managedLanguageServers": {
+    "kind": "object",
+    "keys": [
+      "description",
+      "machineHasBuild",
+      "servers"
     ]
   },
   "telemetryJournal": {
@@ -2642,10 +2722,33 @@
     "kind": "list",
     "itemGate": true,
     "items": [
+      "bash",
+      "c",
+      "csharp",
+      "css",
+      "dart",
+      "dockerfile",
+      "elixir",
       "go",
+      "haskell",
+      "html",
+      "java",
+      "json",
+      "kotlin",
+      "lua",
+      "markdown",
+      "ocaml",
+      "php",
       "python",
+      "ruby",
       "rust",
-      "typescript"
+      "scala",
+      "swift",
+      "terraform",
+      "toml",
+      "typescript",
+      "yaml",
+      "zig"
     ]
   },
   "lspConfigFiles": {
@@ -2779,8 +2882,6 @@
       "AMI_HISTORY_AGE",
       "AMI_HISTORY_RECALL_LIMIT",
       "AMI_HYPERLINKS",
-      "AMI_IDLE_SEQUENCE",
-      "AMI_IDLE_TIPS",
       "AMI_LEADER_PERMISSION_POLL_INTERVAL_MS",
       "AMI_LINE_NUMBER_STYLE",
       "AMI_LIVE_ANSI_COLOR",
@@ -2824,6 +2925,7 @@
       "AMI_REQUIRE_SANDBOX_NETWORK_ISOLATION",
       "AMI_REQUIRE_WORKSPACE_TRUST_CONSENT",
       "AMI_RESUME_ALL_PROJECTS",
+      "AMI_RIPGREP_AUTO_INSTALL",
       "AMI_SANDBOX_AUTO_ALLOW_BASH",
       "AMI_SCROLL_SPEED",
       "AMI_SESSION_CONTENT_TRACE",
@@ -2838,6 +2940,7 @@
       "AMI_STARTUP_ADVISORY",
       "AMI_STARTUP_PROFILE",
       "AMI_STARTUP_TIME",
+      "AMI_STREAM_IDLE_TIMEOUT_MS",
       "AMI_STRICT_MCP_CONFIG",
       "AMI_STRIP_DANGEROUS_ALLOW_RULES",
       "AMI_SUBAGENT_PLAN_REQUIRED",
@@ -2848,7 +2951,10 @@
       "AMI_TEAMMATE_IDLE_WAIT_MS",
       "AMI_TEAMMATE_MODE",
       "AMI_TEAMMATE_PLAN_MODE_REQUIRED",
+      "AMI_TEAM_DIGEST_INTERVAL_SECONDS",
       "AMI_TEAM_NAME",
+      "AMI_TEAM_TEST_COMMAND",
+      "AMI_TEAM_TEST_INTERVAL_SECONDS",
       "AMI_TERMINAL_QUERY",
       "AMI_TERMINAL_RECORDING",
       "AMI_TERM_BG",
